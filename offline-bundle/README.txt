@@ -1,4 +1,4 @@
-JozmozDNS 2.8.0 for Linux x86-64
+JozmozDNS 2.8.1 for Linux x86-64
 
 Check the archive against the SHA-256 checksum before extraction. Run the
 following command from the extracted directory on a systemd host. Replace

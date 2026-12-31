@@ -85,8 +85,6 @@ var PresetDownloads = []string{
 	"download3.epicgames.com",
 	"download4.epicgames.com",
 	"fastly-download.epicgames.com",
-	"epicgames-download.akamaized.net",
-	"*.epicgames-download.akamaized.net",
 	"epicgames-download1.akamaized.net",
 	"*.epicgames-download1.akamaized.net",
 
@@ -101,12 +99,10 @@ var PresetDownloads = []string{
 	"d2.xboxlive.com",
 	"xvcf1.xboxlive.com",
 	"xvcf2.xboxlive.com",
-	"xvcf3.xboxlive.com",
 
 	// PlayStation Network — the whole dl. tree is package and system-software
-	// delivery. PresetPlayStation already names psn.dl.playstation.net for this
-	// reason; the wildcard below covers the regional gs2.ww.prod. hosts a current
-	// console actually fetches from.
+	// delivery. PresetPlayStation covers *.playstation.net; the wildcard below
+	// covers the regional gs2.ww.prod. hosts a current console actually fetches from.
 	"dl.playstation.net",
 	"*.dl.playstation.net",
 
@@ -116,9 +112,7 @@ var PresetDownloads = []string{
 	"cdn.blizzard.com",
 	"*.cdn.blizzard.com",
 	"level3.blizzard.com",
-	"edge.blizzard.com",
 	"dist.blizzard.com",
-	"llnw.blizzard.com",
 
 	// Riot's patcher. Only the dynamic-content tree — dyn.riotcdn.net is where the
 	// League and Valorant patchers pull their bundles from, while the rest of

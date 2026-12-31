@@ -34,13 +34,17 @@ echo -e "       ${PURPLE}⚡ Standalone Low-Latency SmartDNS & Anti-Sanction Gam
 echo -e "       ${YELLOW}Package: BUNDLED INSTALLER · Single Binary · Go 1.26 · OWASP Hardened${NC}"
 echo ""
 
-if [ "$EUID" -ne 0 ]; then
+if [ "$(id -u)" -ne 0 ]; then
     echo -e "${RED}[Error] Please run this installer as root (or use sudo).${NC}"
     exit 1
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INSTALL_DIR="/opt/JozmozDNS"
+INSTALL_DIR="${JOZMOZDNS_INSTALL_DIR:-/opt/JozmozDNS}"
+SYSTEMD_DIR="${JOZMOZDNS_SYSTEMD_DIR:-/etc/systemd/system}"
+BIN_DIR="${JOZMOZDNS_BIN_DIR:-/usr/local/bin}"
+RESOLVED_CONF_DIR="${JOZMOZDNS_RESOLVED_CONF_DIR:-/etc/systemd/resolved.conf.d}"
+RESOLV_CONF="${JOZMOZDNS_RESOLV_CONF:-/etc/resolv.conf}"
 JozmozDNS_DOMAIN="${JOZMOZDNS_DOMAIN:-${JozmozDNS_DOMAIN:-}}"
 JozmozDNS_EMAIL="${JOZMOZDNS_EMAIL:-${JozmozDNS_EMAIL:-}}"
 JozmozDNS_FRESH="${JOZMOZDNS_FRESH:-${JozmozDNS_FRESH:-0}}"
@@ -205,8 +209,9 @@ install -d -o root -g root -m 0700 "${INSTALL_DIR}/certs"
 cp -f "${SRC_BIN}" "${INSTALL_DIR}/JozmozDNS.new"
 chmod +x "${INSTALL_DIR}/JozmozDNS.new"
 mv -f "${INSTALL_DIR}/JozmozDNS.new" "${INSTALL_DIR}/JozmozDNS"
-ln -sf "${INSTALL_DIR}/JozmozDNS" /usr/local/bin/jmdns
-ln -sf "${INSTALL_DIR}/JozmozDNS" /usr/local/bin/jdns
+mkdir -p "${BIN_DIR}"
+ln -sf "${INSTALL_DIR}/JozmozDNS" "${BIN_DIR}/jmdns"
+ln -sf "${INSTALL_DIR}/JozmozDNS" "${BIN_DIR}/jdns"
 
 
 install -d -o root -g root -m 0755 "${INSTALL_DIR}/scripts"
@@ -255,6 +260,11 @@ if [ -n "${FRESH_CONFIG_SOURCE}" ]; then
     GENERATED_API_KEY="hdns_live_$(openssl rand -hex 16 2>/dev/null || tr -dc 'a-f0-9' < /dev/urandom | head -c 32)"
     sed -i "s|\"admin_password\": \"[^\"]*\"|\"admin_password\": \"${GENERATED_ADMIN_PASSWORD}\"|" "${INSTALL_DIR}/config.json"
     sed -i "s|\"api_key\": \"[^\"]*\"|\"api_key\": \"${GENERATED_API_KEY}\"|" "${INSTALL_DIR}/config.json"
+    # Persist detected external Public IP while keeping bind_host at 0.0.0.0
+    # (critical on AWS EC2 / cloud NAT hosts where PUBLIC_IP is not on any local NIC).
+    if [[ "${PUBLIC_IP}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && [ "${PUBLIC_IP}" != "127.0.0.1" ]; then
+        sed -i "s|\"public_ip\": \"[^\"]*\"|\"public_ip\": \"${PUBLIC_IP}\"|" "${INSTALL_DIR}/config.json"
+    fi
 
     # v2.2.0: a random management (panel) port for fresh installs. 8080 is
     # everyone's default — panels, dev servers, proxies — and the dashboard
@@ -304,8 +314,8 @@ echo -e "  ${GREEN}✓ Global CLI command installed: 'jmdns'${NC}"
 echo -e "${CYAN}${BOLD}[2/6] Freeing Port 53 (systemd-resolved resolver)...${NC}"
 if systemctl is-active --quiet systemd-resolved; then
     echo -e "  ${YELLOW}Configuring systemd-resolved to release port 53 listener...${NC}"
-    mkdir -p /etc/systemd/resolved.conf.d/
-    cat << 'EOF' > /etc/systemd/resolved.conf.d/JozmozDNS.conf
+    mkdir -p "${RESOLVED_CONF_DIR}"
+    cat << 'EOF' > "${RESOLVED_CONF_DIR}/JozmozDNS.conf"
 [Resolve]
 DNSStubListener=no
 EOF
@@ -313,9 +323,19 @@ EOF
     # under a restrictive caller umask (077) is unreadable by it, silently
     # ignored, and the stub listener stays on 127.0.0.53:53 — the daemon then
     # fails to bind port 53 over a conflict the installer was asked to clear.
-    chmod 755 /etc/systemd/resolved.conf.d
-    chmod 644 /etc/systemd/resolved.conf.d/JozmozDNS.conf
+    chmod 755 "${RESOLVED_CONF_DIR}"
+    chmod 644 "${RESOLVED_CONF_DIR}/JozmozDNS.conf"
     systemctl restart systemd-resolved || true
+
+    # Wait briefly for systemd-resolved to release UDP/TCP port 53 before daemon start.
+    if command -v ss >/dev/null 2>&1; then
+        for _w in 1 2 3 4 5; do
+            if ! ss -H -tuln 2>/dev/null | awk '{print $5}' | grep -Eq '^127\.0\.0\.(53|54)(%[^:]+)?:53$'; then
+                break
+            fi
+            sleep 1
+        done
+    fi
 
     # /etc/resolv.conf is a symlink to /run/systemd/resolve/stub-resolv.conf on a stock
     # Ubuntu, and every nameserver in that file is 127.0.0.53 — the address of the stub
@@ -327,17 +347,18 @@ EOF
     # the original resolver back.
     RESOLV_MARKER="${INSTALL_DIR}/.resolv-backup"
     if [ ! -f "${RESOLV_MARKER}" ]; then
-        if [ -L /etc/resolv.conf ]; then
-            printf 'symlink\n%s\n' "$(readlink /etc/resolv.conf)" > "${RESOLV_MARKER}"
-        elif [ -f /etc/resolv.conf ]; then
-            { printf 'file\n'; cat /etc/resolv.conf; } > "${RESOLV_MARKER}"
+        if [ -L "${RESOLV_CONF}" ]; then
+            printf 'symlink\n%s\n' "$(readlink "${RESOLV_CONF}")" > "${RESOLV_MARKER}"
+        elif [ -f "${RESOLV_CONF}" ]; then
+            { printf 'file\n'; cat "${RESOLV_CONF}"; } > "${RESOLV_MARKER}"
         else
             printf 'absent\n' > "${RESOLV_MARKER}"
         fi
         chmod 600 "${RESOLV_MARKER}" 2>/dev/null || true
     fi
-    rm -f /etc/resolv.conf
-    printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\noptions timeout:2 attempts:2\n' > /etc/resolv.conf
+    rm -f "${RESOLV_CONF}"
+    printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\noptions timeout:2 attempts:2\n' > "${RESOLV_CONF}"
+    chmod 644 "${RESOLV_CONF}" 2>/dev/null || true
 
     echo -e "  ${CYAN}  Previous resolver configuration recorded for uninstall.${NC}"
 fi
@@ -558,7 +579,8 @@ fi
 # STEP 5: SYSTEMD SERVICE SETUP
 # ==============================================================================
 echo -e "${CYAN}${BOLD}[5/6] Creating & Starting Systemd Background Service...${NC}"
-cat << 'EOF' > /etc/systemd/system/JozmozDNS.service
+mkdir -p "${SYSTEMD_DIR}"
+cat << EOF > "${SYSTEMD_DIR}/JozmozDNS.service"
 [Unit]
 Description=JozmozDNS — Standalone SmartDNS & Gaming Gateway
 Documentation=https://github.com/jozmoz/HyperDNS
@@ -568,7 +590,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/opt/JozmozDNS
+WorkingDirectory=${INSTALL_DIR}
 RuntimeDirectory=JozmozDNS
 RuntimeDirectoryMode=0700
 
@@ -578,10 +600,10 @@ RuntimeDirectoryMode=0700
 # probes for /opt/JozmozDNS and otherwise falls back to the working directory — but
 # a unit that states them is a unit an operator can read the state locations out
 # of, and it keeps being correct if the binary is ever installed elsewhere.
-ExecStart=/opt/JozmozDNS/JozmozDNS -daemon \
-    -config /opt/JozmozDNS/config.json \
-    -db /opt/JozmozDNS/data.db \
-    -key /opt/JozmozDNS/master.key
+ExecStart=${INSTALL_DIR}/JozmozDNS -daemon \\
+    -config ${INSTALL_DIR}/config.json \\
+    -db ${INSTALL_DIR}/data.db \\
+    -key ${INSTALL_DIR}/master.key
 
 Restart=always
 RestartSec=3s
@@ -610,9 +632,9 @@ WantedBy=multi-user.target
 EOF
 
 # The heredoc above inherits the caller's umask, and a unit file is not a place to trust
-# it: under `umask 000` the redirect creates the file 0666, and a world-writable unit means
+# it: under \`umask 000\` the redirect creates the file 0666, and a world-writable unit means
 # any local user can rewrite ExecStart and have systemd run it as root on the next boot.
-chmod 644 /etc/systemd/system/JozmozDNS.service
+chmod 644 "${SYSTEMD_DIR}/JozmozDNS.service"
 
 systemctl daemon-reload
 systemctl enable JozmozDNS >/dev/null 2>&1

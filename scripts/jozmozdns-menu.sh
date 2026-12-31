@@ -15,7 +15,12 @@ PURPLE='\033[0;35m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-INSTALL_DIR="/opt/JozmozDNS"
+INSTALL_DIR="${JOZMOZDNS_INSTALL_DIR:-/opt/JozmozDNS}"
+SYSTEMD_DIR="${JOZMOZDNS_SYSTEMD_DIR:-/etc/systemd/system}"
+RESOLVED_CONF="${JOZMOZDNS_RESOLVED_CONF:-/etc/systemd/resolved.conf}"
+RESOLVED_CONF_DIR="${JOZMOZDNS_RESOLVED_CONF_DIR:-/etc/systemd/resolved.conf.d}"
+RESOLV_CONF="${JOZMOZDNS_RESOLV_CONF:-/etc/resolv.conf}"
+LETSENCRYPT_DIR="${JOZMOZDNS_LETSENCRYPT_DIR:-/etc/letsencrypt}"
 SERVICE_NAME="JozmozDNS"
 REPO_RAW_URL="https://raw.githubusercontent.com/jozmoz/HyperDNS/main"
 
@@ -36,8 +41,8 @@ fi
 
 get_public_ip() {
     local svc_ip
-    if [ -f "/etc/systemd/system/${SERVICE_NAME}.service" ]; then
-        svc_ip=$(grep -oE -- '-public-ip\s+[^ ]+' "/etc/systemd/system/${SERVICE_NAME}.service" 2>/dev/null | awk '{print $2}' | tr -d '[:space:]' || true)
+    if [ -f "${SYSTEMD_DIR}/${SERVICE_NAME}.service" ]; then
+        svc_ip=$(grep -oE -- '-public-ip[[:space:]]+[^ ]+' "${SYSTEMD_DIR}/${SERVICE_NAME}.service" 2>/dev/null | awk '{print $2}' | tr -d '[:space:]' || true)
     fi
     if [ -n "$svc_ip" ]; then
         echo "$svc_ip"
@@ -46,6 +51,54 @@ get_public_ip() {
     curl -4 -fsS --max-time 8 --connect-timeout 3 https://api.ipify.org 2>/dev/null || \
     curl -4 -fsS --max-time 8 --connect-timeout 3 https://ifconfig.me/ip 2>/dev/null || \
     echo "127.0.0.1"
+}
+
+is_local_ip() {
+    local ip="$1"
+    case "$ip" in
+        ""|"0.0.0.0"|"::"|"127.0.0.1"|"::1") return 0 ;;
+    esac
+    if command -v ip >/dev/null 2>&1; then
+        if ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qxF "$ip"; then
+            return 0
+        fi
+        if ip -6 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qxF "$ip"; then
+            return 0
+        fi
+    elif command -v hostname >/dev/null 2>&1; then
+        local hip
+        for hip in $(hostname -I 2>/dev/null || true); do
+            if [ "$hip" = "$ip" ]; then
+                return 0
+            fi
+        done
+    fi
+    return 1
+}
+
+resolve_bind_ip() {
+    local pub_ip="${1:-}"
+    if [ -z "$pub_ip" ] || [ "$pub_ip" = "0.0.0.0" ] || [ "$pub_ip" = "127.0.0.1" ]; then
+        echo "0.0.0.0"
+        return 0
+    fi
+    if is_local_ip "$pub_ip"; then
+        echo "$pub_ip"
+    else
+        echo "0.0.0.0"
+    fi
+}
+
+get_bind_ip() {
+    local svc_bind=""
+    if [ -f "${SYSTEMD_DIR}/${SERVICE_NAME}.service" ]; then
+        svc_bind=$(grep -oE -- '-bind[[:space:]]+[^ ]+' "${SYSTEMD_DIR}/${SERVICE_NAME}.service" 2>/dev/null | awk '{print $2}' | tr -d '[:space:]' || true)
+    fi
+    if [ -n "$svc_bind" ] && { [ "$svc_bind" = "0.0.0.0" ] || [ "$svc_bind" = "::" ] || is_local_ip "$svc_bind"; }; then
+        echo "$svc_bind"
+        return
+    fi
+    resolve_bind_ip "$(get_public_ip)"
 }
 
 get_service_status() {
@@ -131,7 +184,8 @@ show_credentials() {
     read -rp "Press Enter to continue..."
 }
 
-# Helper: Detect if Port is occupied on a specific IP or wildcard
+# Helper: Detect if Port is occupied on a specific IP or wildcard (TCP and UDP)
+# Handles systemd-resolved stub listeners such as 127.0.0.53%lo:53 and 127.0.0.54:53.
 # Usage: is_port_busy <port> [ip]
 is_port_busy() {
     local port="$1"
@@ -139,42 +193,47 @@ is_port_busy() {
 
     if [ -n "$ip" ] && [ "$ip" != "0.0.0.0" ] && [ "$ip" != "::" ]; then
         local esc_ip
-        esc_ip=$(echo "$ip" | sed 's/\./\\./g')
-        local pattern="(0\.0\.0\.0|\[::\]|:::?|\*|${esc_ip}):${port}([[:space:]]|$)"
+        esc_ip=$(printf '%s' "$ip" | sed 's/\./\\./g')
+        local pattern="^(0\.0\.0\.0|\[::\]|::|\*|${esc_ip}(%[^:]+)?):${port}$"
         if command -v ss >/dev/null 2>&1; then
-            if ss -tuln 2>/dev/null | grep -E "$pattern" >/dev/null 2>&1; then
+            if ss -H -tuln 2>/dev/null | awk '{print $5}' | grep -Eq "$pattern"; then
                 return 0
             fi
             return 1
         fi
         if command -v netstat >/dev/null 2>&1; then
-            if netstat -tuln 2>/dev/null | grep -E "$pattern" >/dev/null 2>&1; then
+            if netstat -tuln 2>/dev/null | awk 'NR>2 {print $4}' | grep -Eq "$pattern"; then
                 return 0
             fi
             return 1
         fi
         if command -v lsof >/dev/null 2>&1; then
-            if lsof -i "TCP@${ip}:${port}" >/dev/null 2>&1 || lsof -i "UDP@${ip}:${port}" >/dev/null 2>&1 || \
-               lsof -i "TCP@0.0.0.0:${port}" >/dev/null 2>&1 || lsof -i "UDP@0.0.0.0:${port}" >/dev/null 2>&1; then
+            if lsof -nP -i "TCP@${ip}:${port}" -sTCP:LISTEN >/dev/null 2>&1 || \
+               lsof -nP -i "UDP@${ip}:${port}" >/dev/null 2>&1 || \
+               lsof -nP -i "TCP@0.0.0.0:${port}" -sTCP:LISTEN >/dev/null 2>&1 || \
+               lsof -nP -i "UDP@0.0.0.0:${port}" >/dev/null 2>&1; then
                 return 0
             fi
             return 1
         fi
     else
         if command -v ss >/dev/null 2>&1; then
-            if ss -tuln 2>/dev/null | grep -qE ":(${port})[[:space:]]"; then
+            if ss -H -tuln 2>/dev/null | awk '{print $5}' | grep -Eq ":${port}$"; then
                 return 0
             fi
-        fi
-        if command -v lsof >/dev/null 2>&1; then
-            if lsof -i ":${port}" >/dev/null 2>&1; then
-                return 0
-            fi
+            return 1
         fi
         if command -v netstat >/dev/null 2>&1; then
-            if netstat -tuln 2>/dev/null | grep -qE ":(${port})[[:space:]]"; then
+            if netstat -tuln 2>/dev/null | awk 'NR>2 {print $4}' | grep -Eq ":${port}$"; then
                 return 0
             fi
+            return 1
+        fi
+        if command -v lsof >/dev/null 2>&1; then
+            if lsof -nP -i "TCP:${port}" -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -i "UDP:${port}" >/dev/null 2>&1; then
+                return 0
+            fi
+            return 1
         fi
         if command -v fuser >/dev/null 2>&1; then
             if fuser "${port}/tcp" >/dev/null 2>&1 || fuser "${port}/udp" >/dev/null 2>&1; then
@@ -185,7 +244,7 @@ is_port_busy() {
     return 1
 }
 
-# Helper: Identify process occupying a port on a specific IP or wildcard
+# Helper: Identify process occupying a port on a specific IP or wildcard (POSIX, no grep -P)
 get_port_process() {
     local port="$1"
     local ip="${2:-}"
@@ -193,21 +252,24 @@ get_port_process() {
 
     if [ -n "$ip" ] && [ "$ip" != "0.0.0.0" ] && [ "$ip" != "::" ]; then
         local esc_ip
-        esc_ip=$(echo "$ip" | sed 's/\./\\./g')
-        local pattern="(0\.0\.0\.0|\[::\]|:::?|\*|${esc_ip}):${port}([[:space:]]|$)"
+        esc_ip=$(printf '%s' "$ip" | sed 's/\./\\./g')
+        local pattern="^(0\.0\.0\.0|\[::\]|::|\*|${esc_ip}(%[^:]+)?):${port}$"
         if command -v ss >/dev/null 2>&1; then
-            proc=$(ss -tulpn 2>/dev/null | grep -E "$pattern" | grep -oP 'users:\(\("\K[^"]+' | head -n1)
+            proc=$(ss -H -tulpn 2>/dev/null | awk -v re="$pattern" '$5 ~ re { print }' | sed -nE 's/.*users:\(\("([^"]+)".*/\1/p' | head -n1)
         fi
         if [ -z "$proc" ] && command -v lsof >/dev/null 2>&1; then
-            proc=$(lsof -i "TCP@${ip}:${port}" -sTCP:LISTEN -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
-            [ -z "$proc" ] && proc=$(lsof -i "TCP@0.0.0.0:${port}" -sTCP:LISTEN -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
+            proc=$(lsof -nP -i "TCP@${ip}:${port}" -sTCP:LISTEN -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
+            [ -z "$proc" ] && proc=$(lsof -nP -i "UDP@${ip}:${port}" -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
+            [ -z "$proc" ] && proc=$(lsof -nP -i "TCP@0.0.0.0:${port}" -sTCP:LISTEN -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
+            [ -z "$proc" ] && proc=$(lsof -nP -i "UDP@0.0.0.0:${port}" -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
         fi
     else
         if command -v ss >/dev/null 2>&1; then
-            proc=$(ss -tulpn 2>/dev/null | grep -E ":(${port})[[:space:]]" | grep -oP 'users:\(\("\K[^"]+' | head -n1)
+            proc=$(ss -H -tulpn 2>/dev/null | awk -v p=":${port}" '$5 ~ (p "$") { print }' | sed -nE 's/.*users:\(\("([^"]+)".*/\1/p' | head -n1)
         fi
         if [ -z "$proc" ] && command -v lsof >/dev/null 2>&1; then
-            proc=$(lsof -i ":${port}" -sTCP:LISTEN -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
+            proc=$(lsof -nP -i "TCP:${port}" -sTCP:LISTEN -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
+            [ -z "$proc" ] && proc=$(lsof -nP -i "UDP:${port}" -t 2>/dev/null | head -n1 | xargs -r ps -o comm= 2>/dev/null)
         fi
         if [ -z "$proc" ] && command -v fuser >/dev/null 2>&1; then
             local pid
@@ -217,7 +279,13 @@ get_port_process() {
         fi
     fi
     if [ -z "$proc" ]; then
-        if [ "$port" -eq 80 ]; then
+        if [ "$port" -eq 53 ]; then
+            if command -v ss >/dev/null 2>&1 && ss -H -tuln 2>/dev/null | awk '{print $5}' | grep -Eq '^127\.0\.0\.(53|54)(%[^:]+)?:53$'; then
+                proc="systemd-resolved"
+            elif systemctl is-active --quiet systemd-resolved 2>/dev/null; then
+                proc="systemd-resolved"
+            fi
+        elif [ "$port" -eq 80 ]; then
             if systemctl is-active --quiet nginx 2>/dev/null; then proc="nginx"; fi
             if systemctl is-active --quiet apache2 2>/dev/null; then proc="apache2"; fi
             if systemctl is-active --quiet httpd 2>/dev/null; then proc="httpd"; fi
@@ -227,33 +295,33 @@ get_port_process() {
     echo "${proc:-unknown}"
 }
 
-# Helper: Detect if Port 80 is occupied (optionally on target IP)
+# Helper: Detect if Port 80 is occupied (optionally on target bind IP)
 is_port_80_busy() {
-    is_port_busy 80 "${1:-$(get_public_ip)}"
+    is_port_busy 80 "${1:-$(get_bind_ip)}"
 }
 
-# Helper: Find the process occupying Port 80 (optionally on target IP)
+# Helper: Find the process occupying Port 80 (optionally on target bind IP)
 get_port_80_process() {
-    get_port_process 80 "${1:-$(get_public_ip)}"
+    get_port_process 80 "${1:-$(get_bind_ip)}"
 }
 
-# Helper: Check if Port 53 is occupied (optionally on target IP)
+# Helper: Check if Port 53 is occupied (optionally on target bind IP)
 is_port_53_busy() {
-    is_port_busy 53 "${1:-$(get_public_ip)}"
+    is_port_busy 53 "${1:-$(get_bind_ip)}"
 }
 
-# Helper: Identify process listening on Port 53 (optionally on target IP)
+# Helper: Identify process listening on Port 53 (optionally on target bind IP)
 get_port_53_process() {
-    get_port_process 53 "${1:-$(get_public_ip)}"
+    get_port_process 53 "${1:-$(get_bind_ip)}"
 }
 
 # Helper: Safely release Port 53 and preserve upstream DNS resolution
 free_port_53() {
-    local target_ip="${1:-$(get_public_ip)}"
-    if [ -n "$target_ip" ] && [ "$target_ip" != "0.0.0.0" ]; then
-        echo -e "  ${CYAN}Verifying and freeing DNS Port 53 for IP ${target_ip}...${NC}"
+    local target_ip="${1:-$(get_bind_ip)}"
+    if [ -n "$target_ip" ] && [ "$target_ip" != "0.0.0.0" ] && [ "$target_ip" != "::" ]; then
+        echo -e "  ${CYAN}Verifying and freeing DNS Port 53 for bind IP ${target_ip}...${NC}"
     else
-        echo -e "  ${CYAN}Freeing DNS Port 53 (checking for a conflicting stub listener)...${NC}"
+        echo -e "  ${CYAN}Freeing DNS Port 53 (checking for a conflicting stub listener on UDP/TCP)...${NC}"
     fi
 
     # Leave the host resolver intact when there is no listener conflict.
@@ -270,45 +338,51 @@ free_port_53() {
             ;;
     esac
 
-    # 1. Back up and replace /etc/resolv.conf so host resolution stays working
+    # 1. Back up and replace resolv.conf so host resolution stays working
     if [ ! -f "${INSTALL_DIR}/.resolv-backup" ] && [ -d "${INSTALL_DIR}" ]; then
-        if [ -L /etc/resolv.conf ]; then
-            printf 'symlink\n%s\n' "$(readlink /etc/resolv.conf)" > "${INSTALL_DIR}/.resolv-backup" 2>/dev/null || true
-        elif [ -f /etc/resolv.conf ]; then
-            { printf 'file\n'; cat /etc/resolv.conf; } > "${INSTALL_DIR}/.resolv-backup" 2>/dev/null || true
+        if [ -L "$RESOLV_CONF" ]; then
+            printf 'symlink\n%s\n' "$(readlink "$RESOLV_CONF")" > "${INSTALL_DIR}/.resolv-backup" 2>/dev/null || true
+        elif [ -f "$RESOLV_CONF" ]; then
+            { printf 'file\n'; cat "$RESOLV_CONF"; } > "${INSTALL_DIR}/.resolv-backup" 2>/dev/null || true
         else
             printf 'absent\n' > "${INSTALL_DIR}/.resolv-backup" 2>/dev/null || true
         fi
         chmod 600 "${INSTALL_DIR}/.resolv-backup" 2>/dev/null || true
     fi
 
-    rm -f /etc/resolv.conf 2>/dev/null || true
-    cat <<EOF > /etc/resolv.conf
+    rm -f "$RESOLV_CONF" 2>/dev/null || true
+    cat <<EOF > "$RESOLV_CONF"
 nameserver 1.1.1.1
 nameserver 8.8.8.8
 nameserver 9.9.9.9
 options timeout:2 attempts:2
 EOF
-    chmod 644 /etc/resolv.conf 2>/dev/null || true
+    chmod 644 "$RESOLV_CONF" 2>/dev/null || true
 
-    # 2. Disable systemd-resolved stub listener if conflict exists on target_ip
+    # 2. Disable systemd-resolved stub listener with world-readable drop-in
     if is_port_53_busy "$target_ip"; then
-        if [ -f /etc/systemd/resolved.conf ]; then
-            sed -i -E 's/^#?DNSStubListener=.*/DNSStubListener=no/' /etc/systemd/resolved.conf 2>/dev/null || true
-            sed -i -E 's/^#?DNS=.*/DNS=1.1.1.1 8.8.8.8/' /etc/systemd/resolved.conf 2>/dev/null || true
+        if [ -f "$RESOLVED_CONF" ]; then
+            sed -i -E 's/^#?DNSStubListener=.*/DNSStubListener=no/' "$RESOLVED_CONF" 2>/dev/null || true
+            sed -i -E 's/^#?DNS=.*/DNS=1.1.1.1 8.8.8.8/' "$RESOLVED_CONF" 2>/dev/null || true
         fi
-        mkdir -p /etc/systemd/resolved.conf.d/
-        cat <<EOF > /etc/systemd/resolved.conf.d/JozmozDNS.conf
+        mkdir -p "$RESOLVED_CONF_DIR"
+        cat <<EOF > "${RESOLVED_CONF_DIR}/JozmozDNS.conf"
 [Resolve]
 DNS=1.1.1.1 8.8.8.8
 DNSStubListener=no
 EOF
-        chmod 755 /etc/systemd/resolved.conf.d 2>/dev/null || true
-        chmod 644 /etc/systemd/resolved.conf.d/JozmozDNS.conf 2>/dev/null || true
+        chmod 755 "$RESOLVED_CONF_DIR" 2>/dev/null || true
+        chmod 644 "${RESOLVED_CONF_DIR}/JozmozDNS.conf" 2>/dev/null || true
 
         if systemctl is-active --quiet systemd-resolved 2>/dev/null; then
             systemctl restart systemd-resolved 2>/dev/null || true
-            sleep 1
+            local _w
+            for _w in 1 2 3 4 5; do
+                if ! is_port_53_busy "$target_ip"; then
+                    break
+                fi
+                sleep 1
+            done
         fi
     fi
 
@@ -383,10 +457,11 @@ manual_ssl_wizard() {
     local email="$2"
     local public_ip="$3"
     local reason="${4:-Port 80 is occupied}"
+    local bind_ip="${5:-$(resolve_bind_ip "$public_ip")}"
 
     while true; do
         local occ_proc
-        occ_proc=$(get_port_80_process)
+        occ_proc=$(get_port_80_process "$bind_ip")
         [ -z "$occ_proc" ] && occ_proc="unknown"
 
         echo ""
@@ -476,26 +551,30 @@ manual_ssl_wizard() {
                 if [[ "$stop_ok" =~ ^[yY] ]]; then
                     systemctl stop "$occ_proc" 2>/dev/null || pkill -15 "$occ_proc" 2>/dev/null || true
                     sleep 1
-                    if is_port_80_busy "$public_ip"; then
-                        echo -e "  ${RED}پورت ۸۰ روی ${public_ip} هنوز اشغال است! توقف سرویس انجام نشد.${NC}"
+                    if is_port_80_busy "$bind_ip"; then
+                        echo -e "  ${RED}پورت ۸۰ روی ${bind_ip} هنوز اشغال است! توقف سرویس انجام نشد.${NC}"
                     else
-                        echo -e "  ${GREEN}✓ پورت ۸۰ روی ${public_ip} آزاد شد.${NC}"
+                        echo -e "  ${GREEN}✓ پورت ۸۰ روی ${bind_ip} آزاد شد.${NC}"
                         echo -e "  در حال صدور سرتیفیکیت Standalone..."
 
                         if command -v certbot >/dev/null 2>&1; then
                             local cb_mail="--register-unsafely-without-email"
                             [ -n "$email" ] && cb_mail="--email ${email} --no-eff-email"
-                            certbot certonly --standalone --http-01-address "${public_ip}" -d "${domain}" ${cb_mail} --agree-tos --non-interactive 2>/dev/null || true
+                            if [ -n "$bind_ip" ] && [ "$bind_ip" != "0.0.0.0" ] && [ "$bind_ip" != "::" ]; then
+                                certbot certonly --standalone --http-01-address "${bind_ip}" -d "${domain}" ${cb_mail} --agree-tos --non-interactive 2>/dev/null || true
+                            else
+                                certbot certonly --standalone -d "${domain}" ${cb_mail} --agree-tos --non-interactive 2>/dev/null || true
+                            fi
                         fi
 
-                        local cb_live_cert="/etc/letsencrypt/live/${domain}/fullchain.pem"
-                        local cb_live_key="/etc/letsencrypt/live/${domain}/privkey.pem"
+                        local cb_live_cert="${LETSENCRYPT_DIR}/live/${domain}/fullchain.pem"
+                        local cb_live_key="${LETSENCRYPT_DIR}/live/${domain}/privkey.pem"
                         if [ -f "$cb_live_cert" ] && [ -f "$cb_live_key" ]; then
                             install_cert_files "$cb_live_cert" "$cb_live_key" "$domain"
                             echo -e "  ${GREEN}✓ سرتیفیکیت با موفقیت دریافت و نصب شد!${NC}"
                         elif [ -f "${INSTALL_DIR}/JozmozDNS" ]; then
                             echo -e "  تلاش صدور از طریق موتور داخلی JozmozDNS..."
-                            timeout 20 "${INSTALL_DIR}/JozmozDNS" -server -domain "${domain}" -email "${email}" -public-ip "${public_ip}" -bind "${public_ip}" >/dev/null 2>&1 || true
+                            timeout 20 "${INSTALL_DIR}/JozmozDNS" -server -domain "${domain}" -email "${email}" -public-ip "${public_ip}" -bind "${bind_ip}" >/dev/null 2>&1 || true
                             if [ -f "${INSTALL_DIR}/certs/acme/${domain}.crt" ]; then
                                 install_cert_files "${INSTALL_DIR}/certs/acme/${domain}.crt" "${INSTALL_DIR}/certs/acme/${domain}.key" "$domain"
                                 echo -e "  ${GREEN}✓ سرتیفیکیت با موفقیت صادر و ذخیره شد!${NC}"
@@ -566,17 +645,17 @@ manual_ssl_wizard() {
             5)
                 echo -e "\n  ${YELLOW}حالت دامنه لغو شد و سرور به حالت IP مستقیم (${public_ip}) تغییر یافت.${NC}"
                 if [ -f "${BIN_PATH}" ]; then
-                    "${BIN_PATH}" -domain "none" -public-ip "${public_ip}" -bind "${public_ip}" >/dev/null 2>&1 || true
+                    "${BIN_PATH}" -domain "none" -public-ip "${public_ip}" -bind "${bind_ip}" >/dev/null 2>&1 || true
                 fi
                 return 0
                 ;;
             6)
-                echo -e "\n  در حال بررسی مجدد پورت ۸۰ روی ${public_ip}..."
-                if ! is_port_80_busy "$public_ip"; then
-                    echo -e "  ${GREEN}✓ پورت ۸۰ روی ${public_ip} آزاد است!${NC}"
+                echo -e "\n  در حال بررسی مجدد پورت ۸۰ روی ${bind_ip}..."
+                if ! is_port_80_busy "$bind_ip"; then
+                    echo -e "  ${GREEN}✓ پورت ۸۰ روی ${bind_ip} آزاد است!${NC}"
                     return 0
                 else
-                    echo -e "  ${RED}پورت ۸۰ روی ${public_ip} هنوز اشغال است.${NC}"
+                    echo -e "  ${RED}پورت ۸۰ روی ${bind_ip} هنوز اشغال است.${NC}"
                 fi
                 ;;
             *)
@@ -599,8 +678,9 @@ change_domain_ssl() {
 
     case "$ssl_choice" in
         1)
-            local s_ip
+            local s_ip b_ip
             s_ip=$(get_public_ip)
+            b_ip=$(resolve_bind_ip "$s_ip")
             echo -e "\n${YELLOW}Ensure an 'A' record points from your domain to ${s_ip} before proceeding.${NC}\n"
             read -rp "Enter new domain name (e.g. dns.example.com): " new_domain
             new_domain=$(echo "$new_domain" | tr -d '[:space:]')
@@ -617,33 +697,33 @@ change_domain_ssl() {
             systemctl stop "$SERVICE_NAME" 2>/dev/null || true
             pkill -9 -f "$BIN_PATH" 2>/dev/null || true
 
-            if ! is_valid_domain_cert "$new_domain" && is_port_80_busy "$s_ip"; then
+            if ! is_valid_domain_cert "$new_domain" && is_port_80_busy "$b_ip"; then
                 local occ_proc
-                occ_proc=$(get_port_80_process "$s_ip")
+                occ_proc=$(get_port_80_process "$b_ip")
                 echo ""
                 echo -e "${RED}${BOLD}────────────────────────────────────────────────────────────────────────${NC}"
-                echo -e "${RED}${BOLD}  ⚠️  اخطار: پورت ۸۰ روی ${s_ip} اشغال است! / Warning: Port 80 on ${s_ip} is occupied!${NC}"
+                echo -e "${RED}${BOLD}  ⚠️  اخطار: پورت ۸۰ روی ${b_ip} اشغال است! / Warning: Port 80 on ${b_ip} is occupied!${NC}"
                 echo -e "${YELLOW}      پروسه در حال استفاده / Occupying Process: ${CYAN}${BOLD}${occ_proc}${NC}"
                 echo -e "${RED}${BOLD}────────────────────────────────────────────────────────────────────────${NC}"
-                echo -e "  پروتکل Let's Encrypt برای صدور خودکار SSL به پورت ۸۰ آزاد روی ${s_ip} نیاز دارد."
+                echo -e "  پروتکل Let's Encrypt برای صدور خودکار SSL به پورت ۸۰ آزاد روی ${b_ip} نیاز دارد."
                 echo -e "  چون این پورت اشغال است، لطفاً روش دریافت یا تنظیم دستی سرتیفیکیت را انتخاب کنید.\n"
 
-                manual_ssl_wizard "$new_domain" "$new_email" "$s_ip" "Port 80 on ${s_ip} is occupied by ${occ_proc}"
+                manual_ssl_wizard "$new_domain" "$new_email" "$s_ip" "Port 80 on ${b_ip} is occupied by ${occ_proc}" "$b_ip"
             else
                 echo -e "${CYAN}Requesting SSL & updating domain to '${new_domain}'...${NC}"
                 if [ -f "$BIN_PATH" ]; then
-                    timeout 15 "$BIN_PATH" -server -domain "$new_domain" -email "$new_email" -public-ip "$s_ip" -bind "$s_ip" >/dev/null 2>&1 || true
+                    timeout 15 "$BIN_PATH" -server -domain "$new_domain" -email "$new_email" -public-ip "$s_ip" -bind "$b_ip" >/dev/null 2>&1 || true
                 fi
 
                 pkill -9 -f "$BIN_PATH" 2>/dev/null || true
                 if ! is_valid_domain_cert "$new_domain"; then
                     echo -e "\n${YELLOW}⚠️  Automated issuance failed on port 80. Launching manual wizard...${NC}"
-                    manual_ssl_wizard "$new_domain" "$new_email" "$s_ip" "Automated ACME verification failed on Port 80"
+                    manual_ssl_wizard "$new_domain" "$new_email" "$s_ip" "Automated ACME verification failed on Port 80" "$b_ip"
                 fi
             fi
 
             pkill -9 -f "$BIN_PATH" 2>/dev/null || true
-            free_port_53 "$s_ip"
+            free_port_53 "$b_ip"
             systemctl daemon-reload || true
             echo -e "${GREEN}Restarting JozmozDNS service...${NC}"
             systemctl restart "$SERVICE_NAME" 2>/dev/null || systemctl start "$SERVICE_NAME" 2>/dev/null || true
@@ -651,9 +731,9 @@ change_domain_ssl() {
             if ! systemctl is-active --quiet "$SERVICE_NAME"; then
                 echo -e "\n${RED}⚠️  JozmozDNS service failed to start! Checking logs...${NC}"
                 journalctl -u "$SERVICE_NAME" -n 25 --no-pager 2>/dev/null || true
-                if is_port_53_busy "$s_ip"; then
+                if is_port_53_busy "$b_ip"; then
                     echo -e "\n${YELLOW}Port 53 was occupied. Freeing and retrying...${NC}"
-                    free_port_53 "$s_ip"
+                    free_port_53 "$b_ip"
                     systemctl restart "$SERVICE_NAME" 2>/dev/null || true
                     sleep 2
                 fi
@@ -880,25 +960,26 @@ flush_cache() {
 
 run_diagnostics() {
     echo -e "\n${BOLD}${CYAN}=== JozmozDNS Diagnostic Port Check ===${NC}"
-    local cur_ip
+    local cur_ip cur_bind
     cur_ip=$(get_public_ip)
-    echo "Testing DNS, DoT, DoH and SNI Proxy ports on ${cur_ip}..."
+    cur_bind=$(get_bind_ip)
+    echo "Testing DNS, DoT, DoH and SNI Proxy ports on bind ${cur_bind} (Public IP: ${cur_ip})..."
     for port in 53 853 9443 80 443; do
-        if is_port_busy "$port" "$cur_ip"; then
+        if is_port_busy "$port" "$cur_bind"; then
             echo -e "  Port ${port}: ${GREEN}OPEN & LISTENING${NC}"
         else
             echo -e "  Port ${port}: ${RED}CLOSED / NOT LISTENING${NC}"
         fi
     done
 
-    if is_port_53_busy "$cur_ip"; then
+    if is_port_53_busy "$cur_bind"; then
         local p53_p
-        p53_p=$(get_port_53_process "$cur_ip")
-        if [ "$p53_p" != "JozmozDNS" ] && [ "$p53_p" != "unknown" ]; then
-            echo -e "\n  ${YELLOW}⚠️  Port 53 on ${cur_ip} is occupied by external process: ${BOLD}${p53_p}${NC}"
+        p53_p=$(get_port_53_process "$cur_bind")
+        if [ "$p53_p" != "JozmozDNS" ] && [ "$p53_p" != "jozmozdns" ] && [ "$p53_p" != "unknown" ]; then
+            echo -e "\n  ${YELLOW}⚠️  Port 53 on ${cur_bind} is occupied by external process: ${BOLD}${p53_p}${NC}"
             read -rp "  Do you want to free Port 53 now? [y/N]: " fix_p53
             if [[ "$fix_p53" =~ ^[yY] ]]; then
-                free_port_53 "$cur_ip"
+                free_port_53 "$cur_bind"
                 systemctl restart "$SERVICE_NAME" 2>/dev/null || true
             fi
         fi
@@ -1306,30 +1387,29 @@ change_dns_server_ip() {
         return
     fi
 
-    echo -e "\n${CYAN}Updating systemd service configuration to ${new_ip}...${NC}"
-    local svc_file="/etc/systemd/system/${SERVICE_NAME}.service"
+    local new_bind
+    new_bind=$(resolve_bind_ip "$new_ip")
+    echo -e "\n${CYAN}Updating systemd service configuration (Public IP: ${new_ip}, Bind: ${new_bind})...${NC}"
+    local svc_file="${SYSTEMD_DIR}/${SERVICE_NAME}.service"
     if [ -f "$svc_file" ]; then
         if grep -q -- "-public-ip" "$svc_file"; then
-            sed -i -E "s/-public-ip\s+[^ ]+(\s+-bind\s+[^ ]+)?/-public-ip ${new_ip} -bind ${new_ip}/" "$svc_file"
+            sed -i -E "s/-public-ip[[:space:]]+[^ ]+([[:space:]]+-bind[[:space:]]+[^ ]+)?/-public-ip ${new_ip} -bind ${new_bind}/" "$svc_file"
         else
-            sed -i -E "s/(JozmozDNS\s+-server)/\1 -public-ip ${new_ip} -bind ${new_ip}/" "$svc_file"
+            sed -i -E "s/(JozmozDNS[[:space:]]+-server)/\1 -public-ip ${new_ip} -bind ${new_bind}/" "$svc_file"
         fi
         systemctl daemon-reload
     fi
 
-    # Ensure kernel nonlocal bind is enabled
-    sysctl -w net.ipv4.ip_nonlocal_bind=1 >/dev/null 2>&1 || true
-
     echo -e "${CYAN}Applying new IP to database...${NC}"
     systemctl stop "$SERVICE_NAME" 2>/dev/null || true
     if [ -f "$BIN_PATH" ]; then
-        timeout 5 "$BIN_PATH" -server -public-ip "$new_ip" -bind "$new_ip" >/dev/null 2>&1 || true
+        timeout 5 "$BIN_PATH" -server -public-ip "$new_ip" -bind "$new_bind" >/dev/null 2>&1 || true
     fi
 
     echo -e "${GREEN}Restarting JozmozDNS service...${NC}"
-    free_port_53 "$new_ip"
+    free_port_53 "$new_bind"
     systemctl restart "$SERVICE_NAME" || systemctl start "$SERVICE_NAME"
-    echo -e "\n${GREEN}${BOLD}✓ DNS Server IP updated to ${new_ip}!${NC}"
+    echo -e "\n${GREEN}${BOLD}✓ DNS Server IP updated to ${new_ip} (Bind: ${new_bind})!${NC}"
     sleep 2
 }
 

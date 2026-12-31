@@ -300,18 +300,123 @@ func TestSteamCloudSyncResolvesToProxy(t *testing.T) {
 	m := NewMatcher()
 
 	for _, d := range []string{
-		"storage.googleapis.com",
 		"steamcloud-us-east1.storage.googleapis.com",
+		"steamcloud-london.storage.googleapis.com",
+		"steamcloud-eu.storage.googleapis.com",
 		"steamusercontent.com",
-		"ugc.steamusercontent.com",
 		"s.team",
 		"playdeadlock.com",
 		"forums.playdeadlock.com",
-		"project8.com",
+		"thinkwithportals.com",
 		"valve.org",
 	} {
 		mustMatch(t, m, d, ActionProxy)
 		mustMatchClient(t, m, d, []string{"enable_steam"}, ActionProxy)
+	}
+
+	// Shared Google Cloud Storage apex and unrelated buckets must NOT be captured
+	// by Steam, and verified dead/parked/squatted names must not be proxied.
+	for _, d := range []string{
+		"storage.googleapis.com",
+		"unrelated-bucket.storage.googleapis.com",
+		"project8.com",
+		"deadlock.game",
+		"portal2.com",
+	} {
+		mustMatch(t, m, d, ActionDirect)
+		mustMatchClient(t, m, d, []string{"enable_steam"}, ActionDirect)
+	}
+}
+
+func TestFACEITVerifiedRoutingAndCleanedDomains(t *testing.T) {
+	m := NewMatcher()
+
+	// Confirmed official FACEIT endpoints (web, client, auth, API, chat, Anti-Cheat WSS/API, CDN, status, support).
+	for _, d := range []string{
+		"faceit.com",
+		"www.faceit.com",
+		"play.faceit.com",
+		"accounts.faceit.com",
+		"api.faceit.com",
+		"open.faceit.com",
+		"chat.faceit.com",
+		"edge.faceit.com",
+		"cdn-frontend.faceit.com",
+		"ac-client-ws.faceit.com",
+		"ac-api.faceit.com",
+		"ac-client.faceit.com",
+		"faceit-cdn.net",
+		"assets.faceit-cdn.net",
+		"distribution.faceit-cdn.net",
+		"downloads.faceit-cdn.net",
+		"demos-europe-west2.faceit-cdn.net",
+		"faceitstatus.com",
+		"www.faceitstatus.com",
+		"eslfaceitgroup.com",
+		"faceitsupport.zendesk.com",
+	} {
+		t.Run("faceit/"+d, func(t *testing.T) {
+			mustMatch(t, m, d, ActionProxy)
+			mustMatchClient(t, m, d, []string{"enable_steam"}, ActionProxy)
+		})
+	}
+
+	// Verified official publisher replacements added during live audit.
+	for _, d := range []string{
+		"playhearthstone.com",
+		"reachthefinals.com",
+		"blood-strike.com",
+		"tarkov.com",
+		"arena.tarkov.com",
+		"narakathegame.com",
+		"crsed.net",
+		"nintendo.co.kr",
+		"lightspeed-studios.com",
+		"status.riotgames.com",
+		"ws-us2.pusher.com",
+		"sockjs-us2.pusher.com",
+	} {
+		t.Run("replacement/"+d, func(t *testing.T) {
+			mustMatch(t, m, d, ActionProxy)
+		})
+	}
+
+	// Removed unregistered, parked, squatted, unrelated, and over-broad shared domains must stay DIRECT.
+	for _, d := range []string{
+		"faceitcdn.net",
+		"faceitstatic.com",
+		"faceit.net",
+		"hearthstone.com",
+		"thefinals.com",
+		"bloodstrike.com",
+		"eafc.com",
+		"service-ea.net",
+		"battlenet.com",
+		"codwarzone.com",
+		"lightspeedquantum.com",
+		"kickstream.com",
+		"kickcdn.com",
+		"cloudpvp.com",
+		"gtaonline.com",
+		"rdatasvc.net",
+		"riotstatus.com",
+		"riotgames.eu",
+		"supercell-cdn.net",
+		"tarkovarena.com",
+		"eft-api.com",
+		"narakabladepoint.com",
+		"crased.net",
+		"nintendo.kr",
+		"bnet.mobi",
+		"pubgmobile.sg",
+		"pubgtool.com",
+		"igamebuy.com",
+		"pusher.com",
+		"unrelated.pusher.com",
+	} {
+		t.Run("removed/"+d, func(t *testing.T) {
+			mustMatch(t, m, d, ActionDirect)
+		})
 	}
 }
 

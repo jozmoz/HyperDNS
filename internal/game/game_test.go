@@ -54,8 +54,33 @@ func TestStore_SeedsAndProfiles(t *testing.T) {
 	if fc26.Name != "EA SPORTS FC 26" || fc26.Publisher != "Electronic Arts" {
 		t.Errorf("unexpected FC 26 profile: %+v", fc26)
 	}
-	if _, ok := fc26.Domains["utas.fut.ea.com"]; !ok {
-		t.Errorf("expected FC26 matchmaking domain in profile")
+	if _, ok := fc26.Domains["gosredirector.ea.com"]; !ok {
+		t.Errorf("expected FC26 matchmaking domain gosredirector.ea.com in profile")
+	}
+	if _, ok := fc26.Domains["pin-river.data.ea.com"]; !ok {
+		t.Errorf("expected FC26 telemetry domain pin-river.data.ea.com in profile")
+	}
+
+	// Verify FACEIT profile
+	faceit, err := store.GetGameProfile("faceit")
+	if err != nil {
+		t.Fatalf("GetGameProfile(faceit): %v", err)
+	}
+	if faceit.Publisher != "FACEIT (ESL FACEIT Group)" {
+		t.Errorf("unexpected FACEIT publisher: %s", faceit.Publisher)
+	}
+	for _, required := range []string{
+		"faceit.com",
+		"ac-client-ws.faceit.com",
+		"ac-api.faceit.com",
+		"faceit-cdn.net",
+		"assets.faceit-cdn.net",
+		"faceitstatus.com",
+		"eslfaceitgroup.com",
+	} {
+		if _, ok := faceit.Domains[required]; !ok {
+			t.Errorf("expected verified FACEIT domain %q in faceit profile", required)
+		}
 	}
 
 	// Verify CS2
@@ -127,7 +152,7 @@ func TestDiscoveryAgent_ObserveAndScore(t *testing.T) {
 	// Observe a known EA matchmaking domain
 	now := time.Now()
 	agent.processEvent(ObservationEvent{
-		Hostname:     "utas.fut.ea.com",
+		Hostname:     "gosredirector.ea.com",
 		ClientIP:     "192.168.1.100",
 		ResolvedIPs:  []string{"159.153.64.1"},
 		TTL:          300,
@@ -135,7 +160,7 @@ func TestDiscoveryAgent_ObserveAndScore(t *testing.T) {
 		Timestamp:    now,
 	})
 
-	intel, err := store.GetDomainIntel("utas.fut.ea.com")
+	intel, err := store.GetDomainIntel("gosredirector.ea.com")
 	if err != nil {
 		t.Fatalf("GetDomainIntel failed: %v", err)
 	}
@@ -264,9 +289,9 @@ func TestActiveGameDetector(t *testing.T) {
 	}
 
 	// Simulate burst of queries for CS2
-	detector.RecordQuery("counterstrike.net")
+	detector.RecordQuery("counter-strike.net")
 	detector.RecordQuery("valve.net")
-	detector.RecordQuery("relay.valvesoftware.com")
+	detector.RecordQuery("valvesoftware.com")
 	detector.RecordQuery("steamserver.net")
 
 	det := detector.DetectActiveGame()
@@ -418,5 +443,47 @@ func TestEngine_LifecycleAndRollback(t *testing.T) {
 	purged := c.PurgeDomain("ea.com")
 	if purged != 0 {
 		t.Errorf("expected 0 purged on empty cache, got %d", purged)
+	}
+}
+
+func TestEngine_NoGlobalConflictWithStorefrontAndSteamCM(t *testing.T) {
+	_, db := setupTestStore(t)
+	m := matcher.NewMatcher()
+
+	engine, err := NewEngine(db, m)
+	if err != nil {
+		t.Fatalf("NewEngine: %v", err)
+	}
+	defer engine.Close()
+
+	// HGI seeds must never globally override Akamai storefront hosts, Steam WebSocket CMs,
+	// or verified FACEIT endpoints to DIRECT.
+	for _, d := range []string{
+		"eaassets-a.akamaihd.net",
+		"steamcommunity-a.akamaihd.net",
+		"bnetcmsus-a.akamaihd.net",
+		"ext1-fra1.steamserver.net",
+		"ac-client-ws.faceit.com",
+		"assets.faceit-cdn.net",
+		"faceitstatus.com",
+		"steamcloud-us-east1.storage.googleapis.com",
+	} {
+		action, rule := m.Match(d)
+		if action != matcher.ActionProxy {
+			t.Errorf("after HGI seed sync, Match(%q) = %v (%s), want PROXY", d, action, rule)
+		}
+	}
+
+	// SDR UDP relays and unrelated shared infrastructure must remain DIRECT.
+	for _, d := range []string{
+		"relays.steamserver.net",
+		"lux.relays.steamserver.net",
+		"storage.googleapis.com",
+		"unrelated.akamaihd.net",
+	} {
+		action, rule := m.Match(d)
+		if action != matcher.ActionDirect {
+			t.Errorf("after HGI seed sync, Match(%q) = %v (%s), want DIRECT", d, action, rule)
+		}
 	}
 }

@@ -342,20 +342,11 @@ func main() {
 	// Writing earlier would put the plaintext on disk on the very first run.
 	settingsDirty := !serverWasPersisted
 
-	// Explicit CLI flags are the highest precedence override
-	effectiveBind := *bindHost
-	if effectiveBind == "" {
-		effectiveBind = *bindFlag
-	}
-	if effectiveBind != "" && serverSettings.BindHost != effectiveBind {
-		serverSettings.BindHost = effectiveBind
-		settingsDirty = true
-	} else if effectiveBind == "" && *publicIP != "" && (serverSettings.BindHost == "" || serverSettings.BindHost == "0.0.0.0") {
-		// When an explicit public IP is configured and no specific bind host was given,
-		// bind strictly to that IP instead of wildcard 0.0.0.0 to prevent port collisions.
-		serverSettings.BindHost = *publicIP
-		settingsDirty = true
-	}
+	// Explicit CLI flags are the highest precedence override.
+	// Note: PublicIP is what DNS answers advertise to clients, whereas BindHost
+	// must be a local interface address or wildcard (0.0.0.0). Never copy a
+	// non-local PublicIP into BindHost (AWS EC2 and other cloud NAT hosts do not
+	// assign the public IP to any local NIC).
 	if *dnsPort > 0 && dnsSettings.Port != *dnsPort {
 		dnsSettings.Port = *dnsPort
 		_ = db.SetSetting("dns", dnsSettings)
@@ -366,6 +357,27 @@ func main() {
 	}
 	if *publicIP != "" && serverSettings.PublicIP != *publicIP {
 		serverSettings.PublicIP = *publicIP
+		settingsDirty = true
+	}
+
+	effectiveBind := *bindHost
+	if effectiveBind == "" {
+		effectiveBind = *bindFlag
+	}
+	localIPs, ifaceErr := localInterfaceIPs()
+	var isLocalFn func(string) bool
+	if ifaceErr != nil {
+		log.Printf("[Main] Warning: could not enumerate local network interfaces (%v); skipping non-local bind fallback", ifaceErr)
+		isLocalFn = func(string) bool { return true }
+	} else {
+		isLocalFn = func(ip string) bool { return localIPs[ip] }
+	}
+	resolvedBind, bindChanged, bindWarn := resolveBindHost(effectiveBind, serverSettings.BindHost, serverSettings.PublicIP, isLocalFn)
+	if bindWarn != "" {
+		log.Printf("[Main] Warning: %s", bindWarn)
+	}
+	if bindChanged {
+		serverSettings.BindHost = resolvedBind
 		settingsDirty = true
 	}
 	if *domainFlag != "" {

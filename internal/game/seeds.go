@@ -70,38 +70,28 @@ func DefaultSeedProfiles() []GameProfile {
 		UpdatedAt: now,
 	}
 
-	// FC 26 Domains
+	// FC 26 Domains (verified live EA / EA Sports endpoints)
 	addDomain(fc26Domains, "accounts.ea.com", CategoryAuth, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "signin.ea.com", CategoryAuth, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "login.ea.com", CategoryAuth, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "identity.ea.com", CategoryAuth, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "nucleus.ea.com", CategoryAuth, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "connect.ea.com", CategoryAuth, PolicyProxy, "fc26", "Electronic Arts")
 
-	addDomain(fc26Domains, "utas.fut.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "utas.mob.fut.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "fut.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "pin-river.data.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "fc26-matchmaking.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "fc25-matchmaking.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "fc24-matchmaking.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "fifa-server.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "gosredirector.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "eadp-sdk.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
+	addDomain(fc26Domains, "service-aggregation-layer.juno.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
+	addDomain(fc26Domains, "groups.gameservices.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
 
 	addDomain(fc26Domains, "ea.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "origin.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "api1.origin.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "api2.origin.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "api3.origin.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "service-ea.net", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
+	addDomain(fc26Domains, "api4.origin.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "river.data.ea.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "eafc.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "electronicarts.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "help.ea.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "answers.ea.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "utas.external.s2.fut.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "utas.external.s3.fut.ea.com", CategoryMatchmaking, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "easports.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "tnt-ea.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "blaze.ea.com", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
@@ -109,15 +99,12 @@ func DefaultSeedProfiles() []GameProfile {
 	addDomain(fc26Domains, "sdk.split.io", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "events.split.io", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "auth.split.io", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
+	addDomain(fc26Domains, "eaassets-a.akamaihd.net", CategoryGameServices, PolicyProxy, "fc26", "Electronic Arts")
 
 	addDomain(fc26Domains, "origin-a.akamaihd.net", CategoryCDN, PolicyDirect, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "eaassets-a.akamaihd.net", CategoryCDN, PolicyDirect, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "download.origin.com", CategoryCDN, PolicyDirect, "fc26", "Electronic Arts")
 	addDomain(fc26Domains, "eacdn.com", CategoryCDN, PolicyDirect, "fc26", "Electronic Arts")
 
 	addDomain(fc26Domains, "telemetry.ea.com", CategoryTelemetry, PolicyDirect, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "pin-emitter.ea.com", CategoryTelemetry, PolicyDirect, "fc26", "Electronic Arts")
-	addDomain(fc26Domains, "pin-dragon.ea.com", CategoryTelemetry, PolicyDirect, "fc26", "Electronic Arts")
 
 	// 2. Counter-Strike 2 (CS2) (Valve)
 	cs2Domains := map[string]DomainRecord{}
@@ -146,8 +133,8 @@ func DefaultSeedProfiles() []GameProfile {
 		DiscoverySettings: GameDiscoveryConfig{
 			Enabled:               true,
 			AutoCandidateMinScore: 75,
-			KeywordPatterns:       []string{"cs2", "counterstrike", "valvesoftware", "steampowered", "steamserver"},
-			KnownRootDomains:      []string{"counterstrike.net", "valvesoftware.com", "steampowered.com", "steamcommunity.com"},
+			KeywordPatterns:       []string{"cs2", "counter-strike", "valvesoftware", "steampowered", "steamserver"},
+			KnownRootDomains:      []string{"counter-strike.net", "valvesoftware.com", "steampowered.com", "steamcommunity.com"},
 		},
 		ConfidenceScore: 98,
 		UpdateHistory: []ProfileHistoryEntry{
@@ -162,45 +149,105 @@ func DefaultSeedProfiles() []GameProfile {
 		UpdatedAt: now,
 	}
 
-	// CS2 Domains
+	// CS2 Domains (verified live Valve / Steam endpoints)
 	addDomain(cs2Domains, "login.steampowered.com", CategoryAuth, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamcommunity.com", CategoryAuth, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "api.steampowered.com", CategoryAuth, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "help.steampowered.com", CategoryAuth, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "store.steampowered.com", CategoryAuth, PolicyProxy, "cs2", "Valve Corporation")
 
-	addDomain(cs2Domains, "counterstrike.net", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
+	addDomain(cs2Domains, "counter-strike.net", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "valve.net", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamserver.net", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "relay.valvesoftware.com", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "csgo-servers.valvesoftware.com", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "coordinator.counter-strike.net", CategoryMatchmaking, PolicyProxy, "cs2", "Valve Corporation")
 
 	addDomain(cs2Domains, "valvesoftware.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steampowered.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamstatic.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
+	addDomain(cs2Domains, "cdn.cloudflare.steamstatic.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
+	addDomain(cs2Domains, "shared.fastly.steamstatic.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamgames.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steam-chat.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamdeck.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "faceit.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "faceitcdn.net", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "faceit-cdn.net", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "faceit.net", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "faceitstatic.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "storage.googleapis.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamusercontent.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "ugc.steamusercontent.com", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "s.team", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
+	addDomain(cs2Domains, "steamcommunity-a.akamaihd.net", CategoryGameServices, PolicyProxy, "cs2", "Valve Corporation")
 
 	addDomain(cs2Domains, "steamcontent.com", CategoryCDN, PolicyDirect, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "content1.steampowered.com", CategoryCDN, PolicyDirect, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "content2.steampowered.com", CategoryCDN, PolicyDirect, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "cdn.steampowered.com", CategoryCDN, PolicyDirect, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "steamcommunity-a.akamaihd.net", CategoryCDN, PolicyDirect, "cs2", "Valve Corporation")
 	addDomain(cs2Domains, "steamusercontent-a.akamaihd.net", CategoryCDN, PolicyDirect, "cs2", "Valve Corporation")
 
 	addDomain(cs2Domains, "crash.steampowered.com", CategoryTelemetry, PolicyDirect, "cs2", "Valve Corporation")
-	addDomain(cs2Domains, "stats.steampowered.com", CategoryTelemetry, PolicyDirect, "cs2", "Valve Corporation")
+
+	// 2b. FACEIT (ESL FACEIT Group) — Dedicated verified profile for website, desktop client, auth, matchmaking, WebSockets, CDN & Anti-Cheat
+	faceitDomains := map[string]DomainRecord{}
+	faceitProfile := GameProfile{
+		ID:        "faceit",
+		Name:      "FACEIT (CS2 Competitive & Anti-Cheat)",
+		Publisher: "FACEIT (ESL FACEIT Group)",
+		Enabled:   true,
+		Domains:   faceitDomains,
+		DNSPolicies: map[DomainCategory]string{
+			CategoryAuth:         string(PolicyProxy),
+			CategoryMatchmaking:  string(PolicyProxy),
+			CategoryGameServices: string(PolicyProxy),
+			CategoryCDN:          string(PolicyProxy),
+			CategoryTelemetry:    string(PolicyDirect),
+			CategoryCandidate:    string(PolicyDirect),
+		},
+		RoutePolicy: GameRoutePolicy{
+			AutoSelectEnabled:    true,
+			PreferredNodeID:      "node_de",
+			FallbackNodeIDs:      []string{"node_tr", "node_fi"},
+			MaxRTTThresholdMs:    65.0,
+			MaxLossThresholdPct:  1.0,
+			MaxJitterThresholdMs: 4.0,
+		},
+		DiscoverySettings: GameDiscoveryConfig{
+			Enabled:               true,
+			AutoCandidateMinScore: 75,
+			KeywordPatterns:       []string{"faceit", "faceit-cdn", "faceitstatus", "eslfaceitgroup"},
+			KnownRootDomains:      []string{"faceit.com", "faceit-cdn.net", "faceitstatus.com", "eslfaceitgroup.com"},
+		},
+		ConfidenceScore: 99,
+		UpdateHistory: []ProfileHistoryEntry{
+			{
+				Version:   1,
+				Timestamp: now,
+				Actor:     "system_seed",
+				Summary:   "Initialized dedicated FACEIT profile with verified live platform, WebSocket, CDN, and Anti-Cheat endpoints",
+			},
+		},
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+
+	// FACEIT Auth & Anti-Cheat (verified live via Cloudflare/Google/Quad9 DNS, RDAP INWX GmbH, RIPE TURTLENET & TLS)
+	addDomain(faceitDomains, "accounts.faceit.com", CategoryAuth, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "ac-client-ws.faceit.com", CategoryAuth, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "ac-api.faceit.com", CategoryAuth, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+
+	// FACEIT Platform, Desktop Client, API, WebSockets & Matchmaking
+	addDomain(faceitDomains, "faceit.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "www.faceit.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "play.faceit.com", CategoryMatchmaking, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "api.faceit.com", CategoryMatchmaking, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "open.faceit.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "chat.faceit.com", CategoryMatchmaking, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "edge.faceit.com", CategoryMatchmaking, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "cdn-frontend.faceit.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "support.faceit.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "docs.faceit.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "faceitstatus.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "eslfaceitgroup.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "faceitsupport.zendesk.com", CategoryGameServices, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+
+	// FACEIT Official CDN (faceit-cdn.net — required for client UI assets, updates & demos)
+	addDomain(faceitDomains, "faceit-cdn.net", CategoryCDN, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "assets.faceit-cdn.net", CategoryCDN, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "distribution.faceit-cdn.net", CategoryCDN, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "downloads.faceit-cdn.net", CategoryCDN, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "cdn-frontend.faceit-cdn.net", CategoryCDN, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
+	addDomain(faceitDomains, "cms.faceit-cdn.net", CategoryCDN, PolicyProxy, "faceit", "FACEIT (ESL FACEIT Group)")
 
 	// 3. War Thunder (Gaijin Entertainment)
 	wtDomains := map[string]DomainRecord{}
@@ -245,30 +292,16 @@ func DefaultSeedProfiles() []GameProfile {
 		UpdatedAt: now,
 	}
 
-	// War Thunder Domains
+	// War Thunder Domains (verified live Gaijin / Anti-Cheat endpoints)
 	addDomain(wtDomains, "login.gaijin.net", CategoryAuth, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "auth.gaijin.net", CategoryAuth, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "gaijin.net", CategoryAuth, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "store.gaijin.net", CategoryAuth, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "sso.gaijin.net", CategoryAuth, PolicyProxy, "warthunder", "Gaijin Entertainment")
 
-	addDomain(wtDomains, "warthunder.com", CategoryMatchmaking, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "matchmaking.warthunder.com", CategoryMatchmaking, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "game.warthunder.com", CategoryMatchmaking, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "wt-matchmaking.gaijin.net", CategoryMatchmaking, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "matchmaker.warthunder.com", CategoryMatchmaking, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "cluster.warthunder.com", CategoryMatchmaking, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "matcher.gaijinent.com", CategoryMatchmaking, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "char.gaijinent.com", CategoryMatchmaking, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "char-wt.gaijinent.com", CategoryMatchmaking, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "matcher-wt.gaijinent.com", CategoryMatchmaking, PolicyDirect, "warthunder", "Gaijin Entertainment")
-
+	addDomain(wtDomains, "warthunder.com", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "gaijinent.com", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "public-configs.gaijinent.com", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "gaijin.ru", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "cdn.gaijin.net", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "live.warthunder.com", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "api.warthunder.com", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "gaijin.systems", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "enlisted.net", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "crossout.net", CategoryGameServices, PolicyProxy, "warthunder", "Gaijin Entertainment")
@@ -284,14 +317,8 @@ func DefaultSeedProfiles() []GameProfile {
 	addDomain(wtDomains, "battleye.com", CategoryAuth, PolicyProxy, "warthunder", "BattlEye")
 
 	addDomain(wtDomains, "yupmaster.gaijinent.com", CategoryCDN, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "content.warthunder.com", CategoryCDN, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "distr.gaijinent.com", CategoryCDN, PolicyDirect, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "gcdn.co", CategoryCDN, PolicyDirect, "warthunder", "Gaijin Entertainment")
 	addDomain(wtDomains, "cdnnow.ru", CategoryCDN, PolicyDirect, "warthunder", "Gaijin Entertainment")
-
-	addDomain(wtDomains, "stat.gaijinent.com", CategoryTelemetry, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "telemetry.warthunder.com", CategoryTelemetry, PolicyDirect, "warthunder", "Gaijin Entertainment")
-	addDomain(wtDomains, "log.gaijinent.com", CategoryTelemetry, PolicyDirect, "warthunder", "Gaijin Entertainment")
 
 	// 4. Nintendo Switch (Nintendo)
 	nintendoDomains := map[string]DomainRecord{}
@@ -336,24 +363,22 @@ func DefaultSeedProfiles() []GameProfile {
 		UpdatedAt: now,
 	}
 
-	// Nintendo Switch Domains
+	// Nintendo Switch Domains (verified live Nintendo endpoints)
 	addDomain(nintendoDomains, "accounts.nintendo.com", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "api.accounts.nintendo.com", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "dauth-lp1.ndas.srv.nintendo.net", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "aauth-lp1.ndas.srv.nintendo.net", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
-	addDomain(nintendoDomains, "e-eshop.nintendo.net", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
+	addDomain(nintendoDomains, "ecs-lp1.hac.shop.nintendo.net", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
+	addDomain(nintendoDomains, "e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com", CategoryAuth, PolicyProxy, "nintendo", "Nintendo")
 
-	addDomain(nintendoDomains, "beach.srv.nintendo.net", CategoryMatchmaking, PolicyProxy, "nintendo", "Nintendo")
-	addDomain(nintendoDomains, "dragons.srv.nintendo.net", CategoryMatchmaking, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "sun.hac.lp1.d4c.nintendo.net", CategoryMatchmaking, PolicyProxy, "nintendo", "Nintendo")
-	addDomain(nintendoDomains, "ecs.nintendo.net", CategoryMatchmaking, PolicyProxy, "nintendo", "Nintendo")
-	addDomain(nintendoDomains, "receive.nintendo.net", CategoryMatchmaking, PolicyProxy, "nintendo", "Nintendo")
 
 	addDomain(nintendoDomains, "nintendo.com", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "nintendo.net", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "nintendowifi.net", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "nintendo-europe.com", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "nintendo.co.jp", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
+	addDomain(nintendoDomains, "nintendo.co.kr", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
 	addDomain(nintendoDomains, "nintendoswitch.com", CategoryGameServices, PolicyProxy, "nintendo", "Nintendo")
 
 	addDomain(nintendoDomains, "ctest.cdn.nintendo.net", CategoryCDN, PolicyDirect, "nintendo", "Nintendo")
@@ -478,8 +503,8 @@ func DefaultSeedProfiles() []GameProfile {
 		DiscoverySettings: GameDiscoveryConfig{
 			Enabled:               true,
 			AutoCandidateMinScore: 75,
-			KeywordPatterns:       []string{"deadlock", "project8", "playdeadlock", "steamserver", "valvesoftware"},
-			KnownRootDomains:      []string{"playdeadlock.com", "project8.com", "steampowered.com", "valve.org"},
+			KeywordPatterns:       []string{"deadlock", "playdeadlock", "steamserver", "valvesoftware"},
+			KnownRootDomains:      []string{"playdeadlock.com", "steampowered.com", "valve.org"},
 		},
 		ConfidenceScore: 98,
 		UpdateHistory: []ProfileHistoryEntry{
@@ -497,30 +522,22 @@ func DefaultSeedProfiles() []GameProfile {
 	// Deadlock Domains - PROXY (Web, Auth, Cloud, Hero Builds, Lobby)
 	addDomain(deadlockDomains, "playdeadlock.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "forums.playdeadlock.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "beta.playdeadlock.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "preview.playdeadlock.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "project8.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "valve.net", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "valve.org", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "beta.valve.org", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "api.steampowered.com", CategoryAuth, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steampowered.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steamcommunity.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steamgames.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steamstatic.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steamusercontent.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "ugc.steamusercontent.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "storage.googleapis.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steam-chat.com", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "s.team", CategoryGameServices, PolicyProxy, "deadlock", "Valve Corporation")
 
-	// Deadlock Domains - DIRECT (SDR Relays & CDN)
+	// Deadlock Domains - DIRECT (SDR Relays & Bulk CDN only; never override steamserver.net or akamaihd.net globally)
 	addDomain(deadlockDomains, "relays.steamserver.net", CategoryMatchmaking, PolicyDirect, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "steamserver.net", CategoryMatchmaking, PolicyDirect, "deadlock", "Valve Corporation")
 	addDomain(deadlockDomains, "steamcontent.com", CategoryCDN, PolicyDirect, "deadlock", "Valve Corporation")
-	addDomain(deadlockDomains, "akamaihd.net", CategoryCDN, PolicyDirect, "deadlock", "Valve Corporation")
 
-	return []GameProfile{fc26, cs2, wt, nintendoProfile, googleAI, deadlockProfile}
+	return []GameProfile{fc26, cs2, faceitProfile, wt, nintendoProfile, googleAI, deadlockProfile}
 }
 
 // DefaultSeedRouteNodes returns the default VPS nodes representing edge routes.
