@@ -645,4 +645,3 @@ func (s *Server) GetStats() (int64, uint64, uint64, uint64) {
 func (s *Server) GuardStats() (refused, unreadable uint64) {
 	return s.refused.Load(), s.unreadable.Load()
 }
-

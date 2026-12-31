@@ -59,4 +59,3 @@ func main() {
 	fmt.Println("reset OK; 2FA disabled; password set; lockouts cleared by restart")
 	_ = time.Now()
 }
-

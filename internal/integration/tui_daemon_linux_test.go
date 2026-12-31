@@ -569,4 +569,3 @@ func sortedSet(set map[string]struct{}) []string {
 	sort.Strings(values)
 	return values
 }
-

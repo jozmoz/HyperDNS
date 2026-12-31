@@ -800,7 +800,7 @@ function renderConfig(cfg) {
     // the scheme, the port and the host wrong in one string.
     const doh = (typeof cfg.doh_url === 'string' && cfg.doh_url)
       ? cfg.doh_url
-      : `http://${pubIP}:${(cfg.dns && cfg.dns.doh_port) || 9443}/dns-query`;
+      : fallbackDohURL(cfg);
     guideDohEl.innerText = doh;
     guideDohEl.title = doh;
   }
@@ -860,42 +860,9 @@ function renderConfig(cfg) {
 
   updateCodeSnippets(pubIP, cfg.server?.api_key || 'hdns_live_your_key_here');
 
-  // Preset Switches
-  setSwitch('preset-riot', cfg.rules.enable_riot);
-  setSwitch('preset-epic', cfg.rules.enable_epic);
-  setSwitch('preset-steam', cfg.rules.enable_steam);
-  setSwitch('preset-pubg', cfg.rules.enable_pubg);
-  setSwitch('preset-cod', cfg.rules.enable_call_of_duty);
-  setSwitch('preset-supercell', cfg.rules.enable_supercell);
-  setSwitch('preset-discord', cfg.rules.enable_discord);
-  setSwitch('preset-ea', cfg.rules.enable_ea);
-  setSwitch('preset-blizzard', cfg.rules.enable_blizzard);
-  setSwitch('preset-ubisoft', cfg.rules.enable_ubisoft);
-  setSwitch('preset-rockstar', cfg.rules.enable_rockstar);
-  setSwitch('preset-xbox', cfg.rules.enable_xbox);
-  setSwitch('preset-playstation', cfg.rules.enable_playstation);
-  setSwitch('preset-nintendo', cfg.rules.enable_nintendo);
-  setSwitch('preset-roblox', cfg.rules.enable_roblox);
-  setSwitch('preset-shooters-extra', cfg.rules.enable_shooters_extra);
-  setSwitch('preset-anime-gacha', cfg.rules.enable_anime_gacha);
-  setSwitch('preset-sports-racing', cfg.rules.enable_sports_racing);
-  setSwitch('preset-coop-survival', cfg.rules.enable_coop_survival);
-  setSwitch('preset-platforms-extra', cfg.rules.enable_platforms_extra);
-  setSwitch('preset-spotify', cfg.rules.enable_spotify);
-  setSwitch('preset-soundcloud', cfg.rules.enable_soundcloud);
-  setSwitch('preset-twitch', cfg.rules.enable_twitch);
-  setSwitch('preset-kick', cfg.rules.enable_kick);
-  setSwitch('preset-google', cfg.rules.enable_google);
-  setSwitch('preset-ai', cfg.rules.enable_ai);
-  setSwitch('preset-social', cfg.rules.enable_social);
-  setSwitch('preset-dev403', cfg.rules.enable_dev403);
-  setSwitch('preset-adblock', cfg.rules.enable_adblock);
-  setSwitch('preset-familysafe', cfg.rules.enable_familysafe);
-  // Off by default, unlike every switch above it. The server sends the value, so a
-  // missing key means an older config.json that predates the category — treat that
-  // as off rather than letting `undefined` read as "leave it wherever the DOM was",
-  // which on a re-render after a save is whatever the operator last clicked.
-  setSwitch('preset-downloads', cfg.rules.enable_downloads === true);
+  for (const input of presetInputs()) {
+    input.checked = cfg.rules[presetKey(input)] === true;
+  }
 
   // Render Custom Rules Lists (with safe optional chaining)
   renderList('custom-proxied-list', cfg.rules?.custom_proxied || [], 'remove-proxied');
@@ -909,9 +876,59 @@ function setSwitch(id, val) {
   if (el) el.checked = !!val;
 }
 
-function getSwitch(id) {
-  const el = document.getElementById(id);
-  return el ? el.checked : false;
+function fallbackDohURL(cfg) {
+  const host = cfg.tls?.dot_domain || cfg.tls?.domain || cfg.server?.public_ip;
+  if (!host) return '—';
+  const port = Number(cfg.dns?.doh_port || 9443);
+  const name = host.includes(':') && !host.startsWith('[') ? '[' + host + ']' : host;
+  return 'https://' + name + (port === 443 ? '' : ':' + port) + '/dns-query';
+}
+
+// One mapping for rendering, change handlers and saving. Skip missing
+// controls rather than writing false on their behalf.
+const presetKeys = Object.freeze({
+  'preset-riot': 'enable_riot',
+  'preset-epic': 'enable_epic',
+  'preset-steam': 'enable_steam',
+  'preset-pubg': 'enable_pubg',
+  'preset-cod': 'enable_call_of_duty',
+  'preset-supercell': 'enable_supercell',
+  'preset-ea': 'enable_ea',
+  'preset-blizzard': 'enable_blizzard',
+  'preset-ubisoft': 'enable_ubisoft',
+  'preset-rockstar': 'enable_rockstar',
+  'preset-xbox': 'enable_xbox',
+  'preset-playstation': 'enable_playstation',
+  'preset-nintendo': 'enable_nintendo',
+  'preset-roblox': 'enable_roblox',
+  'preset-shooters-extra': 'enable_shooters_extra',
+  'preset-anime-gacha': 'enable_anime_gacha',
+  'preset-sports-racing': 'enable_sports_racing',
+  'preset-coop-survival': 'enable_coop_survival',
+  'preset-platforms-extra': 'enable_platforms_extra',
+  'preset-discord': 'enable_discord',
+  'preset-spotify': 'enable_spotify',
+  'preset-soundcloud': 'enable_soundcloud',
+  'preset-twitch': 'enable_twitch',
+  'preset-kick': 'enable_kick',
+  'preset-google': 'enable_google',
+  'preset-ai': 'enable_ai',
+  'preset-social': 'enable_social',
+  'preset-mods': 'enable_mods',
+  'preset-packages': 'enable_packages',
+  'preset-inference': 'enable_inference',
+  'preset-dev403': 'enable_dev403',
+  'preset-adblock': 'enable_adblock',
+  'preset-familysafe': 'enable_familysafe',
+  'preset-downloads': 'enable_downloads'
+});
+
+function presetInputs() {
+  return Object.keys(presetKeys).map(id => document.getElementById(id)).filter(Boolean);
+}
+
+function presetKey(input) {
+  return presetKeys[input.id];
 }
 
 function renderList(containerId, items, removeClass) {
@@ -965,64 +982,42 @@ function renderCustomRecords(records) {
 // =======================================================
 // SAVE RULES API
 // =======================================================
-async function saveRules() {
+let ruleSaveQueue = Promise.resolve();
+
+function saveRules() {
   if (!currentConfig) return;
 
   const payload = {
-    enable_riot: getSwitch('preset-riot'),
-    enable_epic: getSwitch('preset-epic'),
-    enable_steam: getSwitch('preset-steam'),
-    enable_pubg: getSwitch('preset-pubg'),
-    enable_call_of_duty: getSwitch('preset-cod'),
-    enable_supercell: getSwitch('preset-supercell'),
-    enable_discord: getSwitch('preset-discord'),
-    enable_ea: getSwitch('preset-ea'),
-    enable_blizzard: getSwitch('preset-blizzard'),
-    enable_ubisoft: getSwitch('preset-ubisoft'),
-    enable_rockstar: getSwitch('preset-rockstar'),
-    enable_xbox: getSwitch('preset-xbox'),
-    enable_playstation: getSwitch('preset-playstation'),
-    enable_nintendo: getSwitch('preset-nintendo'),
-    enable_roblox: getSwitch('preset-roblox'),
-    enable_shooters_extra: getSwitch('preset-shooters-extra'),
-    enable_anime_gacha: getSwitch('preset-anime-gacha'),
-    enable_sports_racing: getSwitch('preset-sports-racing'),
-    enable_coop_survival: getSwitch('preset-coop-survival'),
-    enable_platforms_extra: getSwitch('preset-platforms-extra'),
-    enable_spotify: getSwitch('preset-spotify'),
-    enable_soundcloud: getSwitch('preset-soundcloud'),
-    enable_twitch: getSwitch('preset-twitch'),
-    enable_kick: getSwitch('preset-kick'),
-    enable_google: getSwitch('preset-google'),
-    enable_ai: getSwitch('preset-ai'),
-    enable_social: getSwitch('preset-social'),
-    enable_dev403: getSwitch('preset-dev403'),
-    enable_adblock: getSwitch('preset-adblock'),
-    enable_familysafe: getSwitch('preset-familysafe'),
-    enable_downloads: getSwitch('preset-downloads'),
+    ...Object.fromEntries(Array.from(presetInputs(), el => [presetKey(el), el.checked])),
     custom_proxied: currentConfig.rules.custom_proxied,
     custom_blocked: currentConfig.rules.custom_blocked,
     custom_direct: currentConfig.rules.custom_direct,
     custom_records: currentConfig.rules.custom_records
   };
 
-  try {
-    const res = await fetch(api('/api/config/rules'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (res.ok) {
-      currentConfig.rules = payload;
+  // Snapshot now, submit in click order. Older replies must never replace
+  // a custom list the operator has edited while the request was in flight.
+  const body = JSON.stringify(payload);
+  const config = currentConfig;
+  ruleSaveQueue = ruleSaveQueue.then(async () => {
+    try {
+      const res = await fetch(api('/api/config/rules'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
+        body
+      });
+      if (!res.ok) throw new Error('Policy update failed');
+      if (currentConfig === config) {
+        for (const [key, val] of Object.entries(payload)) {
+          if (key.startsWith('enable_')) config.rules[key] = val;
+        }
+      }
       showToast('Policies updated & active!', 'success');
+    } catch (e) {
+      showToast('Failed to save policies', 'error');
     }
-  } catch (e) {
-    showToast('Failed to save policies', 'error');
-  }
+  });
+  return ruleSaveQueue;
 }
 
 // =======================================================
@@ -2316,7 +2311,7 @@ function updateCodeSnippets(pubIP, apiKey) {
   // register link is built from. No `success`/`data.register_url` wrapper —
   // the old snippets treated a successful provisioning as a failure.
   const tls = currentConfig?.tls || {};
-  const scheme = tls.panel_https ? 'https' : 'http';
+  const scheme = tls.panel_https || tls.domain ? 'https' : 'http';
   const port = currentConfig?.server?.web_port || window.location.port || 8080;
   // Domain first: with a configured domain the API is addressed by the name the
   // certificate covers, never the bare IP — an integration copy-pasted from
@@ -2324,10 +2319,12 @@ function updateCodeSnippets(pubIP, apiKey) {
   // no-domain fallback, matching dashLoginURL on the Go side.
   const host = (tls.domain && String(tls.domain).trim()) || pubIP;
   const isDefaultPort = (scheme === 'https' && Number(port) === 443) || (scheme === 'http' && Number(port) === 80);
-  const origin = `${scheme}://${host}${isDefaultPort ? '' : ':' + port}`;
+  const authority = host.includes(':') && !host.startsWith('[') ? '[' + host + ']' : host;
+  const origin = `${scheme}://${authority}${isDefaultPort ? '' : ':' + port}`;
   // v2 is the contract new integrations are documented against; v1 keeps
   // working behind a Deprecation header but the copy-paste examples a
   // reseller starts from should not begin life deprecated.
+  const portalOrigin = currentConfig?.subscription_origin || origin;
   const apiBase = `${origin}${ADMIN_BASE}/api/v2`;
 
   const curlEl = document.getElementById('snippet-curl');
@@ -2349,7 +2346,7 @@ curl -s -X POST "${apiBase}/clients" \\
     pyEl.innerText = `import requests
 
 API_URL = "${apiBase}"
-ORIGIN = "${origin}"
+ORIGIN = "${portalOrigin}"
 HEADERS = {"X-API-Key": "${apiKey}"}
 
 # Create subscriber account on plan purchase
@@ -2357,17 +2354,17 @@ def create_smartdns_user(username, days=30):
     res = requests.post(f"{API_URL}/clients", headers=HEADERS, json={
         "display_name": username,
         "validity_days": days
-    })
+    }, timeout=15, allow_redirects=False)
     res.raise_for_status()          # 201 with the client object
     client = res.json()
-    return f"{ORIGIN}/ip/{client['token']}"`;
+    return f"{ORIGIN}/sub/{client['token']}"`;
   }
 
   const nodeEl = document.getElementById('snippet-nodejs');
   if (nodeEl) {
     nodeEl.innerText = `const axios = require('axios');
 
-const ORIGIN = '${origin}';
+const ORIGIN = '${portalOrigin}';
 const client = axios.create({
   baseURL: '${apiBase}',
   headers: { 'X-API-Key': '${apiKey}' }
@@ -2375,12 +2372,12 @@ const client = axios.create({
 
 // Example Telegram Bot Handler
 async function onBuySubscription(ctx, username) {
-  // 201 Created answers the client object; its token builds the 1-click
-  // register link. ORIGIN is the const above — this runs in Node, where
+  // 201 Created answers the client object; its token builds the read-only
+  // portal link. ORIGIN is the const above — this runs in Node, where
   // window.location does not exist.
   const { data, status } = await client.post('/clients', { display_name: username, validity_days: 30 });
   if (status === 201) {
-    ctx.reply(\`SmartDNS Created! Register IP: \${ORIGIN}/ip/\${data.token}\`);
+    ctx.reply(\`SmartDNS Created! Subscriber portal: \${ORIGIN}/sub/\${data.token}\`);
   }
 }`;
   }
@@ -3031,7 +3028,6 @@ function initEventListeners() {
       setSwitch(id, true);
     });
     saveRules();
-    showToast('Pro Gamer Profile (All 172 Games) Activated!', 'success');
   });
 
   document.getElementById('profile-streamer-btn')?.addEventListener('click', () => {
@@ -3039,40 +3035,21 @@ function initEventListeners() {
       setSwitch(id, true);
     });
     saveRules();
-    showToast('Streamer & Media Profile Activated!', 'success');
   });
 
   document.getElementById('profile-dev-btn')?.addEventListener('click', () => {
     setSwitch('preset-dev403', true);
     saveRules();
-    showToast('Developer 403 Profile Activated!', 'success');
   });
 
   document.getElementById('profile-privacy-btn')?.addEventListener('click', () => {
     setSwitch('preset-adblock', true);
     setSwitch('preset-familysafe', true);
     saveRules();
-    showToast('AdBlock & Safe Profile Activated!', 'success');
   });
 
-  // Preset switches
-  const switches = [
-    'preset-riot', 'preset-epic', 'preset-steam', 'preset-pubg', 'preset-cod', 'preset-supercell',
-    'preset-discord', 'preset-ea', 'preset-blizzard', 'preset-ubisoft', 'preset-rockstar', 
-    'preset-xbox', 'preset-playstation', 'preset-nintendo', 'preset-roblox',
-    'preset-shooters-extra', 'preset-anime-gacha', 'preset-sports-racing', 'preset-coop-survival', 'preset-platforms-extra',
-    'preset-spotify', 'preset-soundcloud', 'preset-twitch', 'preset-kick', 
-    'preset-dev403', 'preset-adblock', 'preset-familysafe',
-    // Deliberately absent from every Quick Action profile above: "Pro Gamer" turning
-    // this on with one click is the exact bill nobody expects. It is opt-in only.
-    'preset-downloads'
-  ];
-  switches.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.onchange = () => saveRules();
-    }
-  });
+  // The same inputs drive load, save and change listeners.
+  for (const el of presetInputs()) el.onchange = () => saveRules();
 
   // Flush Cache
   const flushBtn = document.getElementById('flush-cache-btn');
@@ -3684,8 +3661,8 @@ function renderClientsView(data) {
     //     secret, which travels out-of-band (the Bot Card carries it).
     // Reg Link hands out the page; the Bot Card adds the API URL and the secret
     // so the subscriber can actually move their binding.
-    const subUrl = `${currentOrigin}/sub/${c.token}`;
-    const regApiUrl = `${currentOrigin}/ip/${c.token}`;
+    const subUrl = `${currentOrigin}/sub/${encodeURIComponent(c.token)}`;
+    const regApiUrl = `${currentOrigin}/ip/${encodeURIComponent(c.token)}`;
     // The first address on file, for pre-filling the "set IP" dialog. At most one is
     // ever stored — see SetClientIP and registerIP, which both replace rather than
     // append, because a subscriber is identified by the address they are on now.

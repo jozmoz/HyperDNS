@@ -88,4 +88,3 @@ func TestMantisRebindToTakenPortKillsTheRunningPortal(t *testing.T) {
 			upPort, rebindErr)
 	}
 }
-

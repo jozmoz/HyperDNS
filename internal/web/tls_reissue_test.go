@@ -182,4 +182,3 @@ func TestMantisPanelResaveWithPairOnAcmeDirIsFree(t *testing.T) {
 			"ACME directory without issuing, but issuing=true (%q)", resp.Detail)
 	}
 }
-

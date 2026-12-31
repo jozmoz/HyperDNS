@@ -142,4 +142,3 @@ func CheckDiskFile(data []byte) error {
 	}
 	return nil
 }
-

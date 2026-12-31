@@ -76,7 +76,7 @@ var blockPresets = map[string]bool{
 	"FamilySafe Protection":      true,
 }
 
-// defaultOffPresets names every category that ships disabled — the two sinkholes
+// defaultOffPresets covers optional services, the two sinkholes,
 // plus the download veto, which has the same "surprising if it fired on its own"
 // property for a different reason: it takes traffic off the proxy rather than
 // putting it there, so a subscriber whose only route to a CDN is the proxy would
@@ -87,7 +87,7 @@ var blockPresets = map[string]bool{
 // variable initialisation by dependency, so reading blockPresets here is safe
 // regardless of declaration order.
 var defaultOffPresets = func() map[string]bool {
-	off := map[string]bool{RuleDownloads: true}
+	off := map[string]bool{RuleDownloads: true, RuleMods: true, RulePackages: true, RuleInference: true}
 	for name := range blockPresets {
 		off[name] = true
 	}
@@ -361,6 +361,7 @@ func NewMatcher() *Matcher {
 func (m *Matcher) LoadDefaultPresets() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.direct = newRuleSet()
 	m.rebuildPresetsLocked()
 }
 
@@ -674,7 +675,6 @@ func (m *Matcher) SetGameRules(gameProxied, gameBlocked, gameDirect []string) {
 	m.gameProxied = newRuleSet()
 	for _, d := range gameProxied {
 		m.gameProxied.index(d, RuleGameProxy, true)
-		m.downloads.unindex(d)
 	}
 }
 
@@ -684,6 +684,9 @@ func (m *Matcher) SetGameRules(gameProxied, gameBlocked, gameDirect []string) {
 // cannot be selected as a per-client policy. "SoundCloud Music" was missing, so
 // config.json's enable_soundcloud was read and silently discarded.
 var PresetRuleKeys = map[string]string{
+	"enable_mods":            RuleMods,
+	"enable_packages":        RulePackages,
+	"enable_inference":       RuleInference,
 	"enable_riot":            "Riot Games & Valorant",
 	"enable_epic":            "Epic Games & Fortnite",
 	"enable_steam":           "Steam & Valve (CS2, Dota 2, Deadlock)",
@@ -760,6 +763,7 @@ var policyCatalogOrder = []string{
 	"enable_playstation",
 	"enable_nintendo",
 	"enable_platforms_extra",
+	"enable_mods",
 
 	"enable_discord",
 	"enable_twitch",
@@ -769,9 +773,11 @@ var policyCatalogOrder = []string{
 
 	"enable_google",
 	"enable_ai",
+	"enable_inference",
 	"enable_social",
 
 	"enable_dev403",
+	"enable_packages",
 	"enable_downloads",
 	"enable_adblock",
 	"enable_familysafe",
@@ -856,4 +862,3 @@ func isWarThunderDirect(d string) bool {
 	}
 	return false
 }
-

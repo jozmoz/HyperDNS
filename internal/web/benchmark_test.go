@@ -161,4 +161,3 @@ func TestMatrixEndpointIsGone(t *testing.T) {
 		t.Errorf("/api/matrix still answers JSON (%d): %s", w.Code, w.Body.String())
 	}
 }
-

@@ -229,4 +229,3 @@ func TestVerifyPasswordCostIsBounded(t *testing.T) {
 		t.Errorf("one verification took %v; the work factor is too high for an unauthenticated endpoint", elapsed)
 	}
 }
-

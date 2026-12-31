@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
+
+	"jozmozdns/internal/netutil"
 )
 
 // The effective-URL layer (v2.1 plan §3.2).
@@ -64,26 +65,11 @@ func (ws *WebServer) effectiveSubscriptionDomain() string {
 // domain, no public IP — and the caller shows a placeholder instead of a link
 // that lies.
 func (ws *WebServer) subscriptionOrigin() string {
-	host := ws.effectiveSubscriptionDomain()
-	if host == "" {
-		return ""
-	}
-	scheme := "http"
-	if ws.subscriberHTTPS() {
-		scheme = "https"
-	}
-	port := 0
-	if ws.subSettings != nil {
-		port = ws.subSettings.GetPort()
-	}
-	// Fall through: WebPort is what the panel actually listens on.
+	port := ws.subSettings.GetPort()
 	if port == 0 {
 		port = ws.settings.WebPort
 	}
-	if (scheme == "https" && port == 443) || (scheme == "http" && port == 80) || port <= 0 {
-		return scheme + "://" + host
-	}
-	return scheme + "://" + host + ":" + strconv.Itoa(port)
+	return netutil.WebOrigin(ws.effectiveSubscriptionDomain(), port, ws.subscriberHTTPS())
 }
 
 // dohURL builds the DNS-over-HTTPS endpoint URL a client should configure.
@@ -98,30 +84,26 @@ func (ws *WebServer) subscriptionOrigin() string {
 // each of those three used to guess independently (web port, http scheme,
 // hardcoded 8443), and no two guesses agreed.
 func (ws *WebServer) dohURL() string {
-	host := ""
-	if ws.tlsSettings != nil {
-		host = strings.TrimSpace(ws.tlsSettings.GetDoTDomain())
+	return ws.DoHURL()
+}
+
+func (ws *WebServer) dnsTLSHost() string {
+	if d := safeHostDisplay(ws.tlsSettings.GetDoTDomain()); d != "" {
+		return d
 	}
+	return ws.effectivePanelDomain()
+}
+
+// DoHURL is shared by the startup banner, dashboard and portal.
+func (ws *WebServer) DoHURL() string {
+	host := ws.dnsTLSHost()
 	if host == "" {
-		host = ws.effectivePanelDomain()
-	}
-	if host == "" {
-		host = ws.effectiveSubscriptionDomain()
+		host = ws.settings.GetPublicIP()
 	}
 	if host == "" {
 		return ""
 	}
-	port := 0
-	if ws.dnsCfg != nil {
-		port = ws.dnsCfg.DoHPort
-	}
-	if port == 0 {
-		port = 8443
-	}
-	if port == 443 {
-		return "https://" + host + "/dns-query"
-	}
-	return "https://" + host + ":" + strconv.Itoa(port) + "/dns-query"
+	return netutil.WebOrigin(host, dohPortForDisplay(ws.dnsCfg), true) + "/dns-query"
 }
 
 // registerLink returns the 1-click registration URL for a subscriber token —
@@ -157,11 +139,6 @@ func (ws *WebServer) subscriptionLink(token string) string {
 // the admin path — this is an authenticated operator's own view of their
 // server, so naming the path here is the point.
 func (ws *WebServer) dashLoginURL() string {
-	snapshot := ws.tlsSettings.Snapshot()
-	scheme := "http"
-	if snapshot.PanelHTTPS {
-		scheme = "https"
-	}
 	host := ws.effectivePanelDomain()
 	if host == "" {
 		host = ws.settings.GetPublicIP()
@@ -172,12 +149,7 @@ func (ws *WebServer) dashLoginURL() string {
 	if host == "" || host == "0.0.0.0" {
 		host = "<server-address>"
 	}
-	port := ws.settings.WebPort
-	base := scheme + "://" + host
-	if port > 0 && !((scheme == "https" && port == 443) || (scheme == "http" && port == 80)) {
-		base += ":" + strconv.Itoa(port)
-	}
-	return base + "/" + ws.adminPath() + "/dash/"
+	return netutil.WebOrigin(host, ws.settings.WebPort, ws.panelHTTPS()) + "/" + ws.adminPath() + "/dash/"
 }
 
 // subscriptionOriginSameAsPanel reports whether the subscription record points
@@ -241,7 +213,7 @@ func (ws *WebServer) validateSubscriptionCertificate() string {
 }
 
 // acmeDir names where this daemon's embedded ACME client stores issued
-// pairs. It mirrors the layout choice in cmd/JozmozDNS/main.go: under
+// pairs. It mirrors the layout choice in cmd/jozmozdns/main.go: under
 // /opt/JozmozDNS when installed, beside the working directory otherwise.
 func (ws *WebServer) acmeDir() string {
 	if ws.acmeManager != nil && ws.acmeManager.CertDir != "" {
@@ -360,4 +332,3 @@ type SubscriptionSettingsInput struct {
 	// carry it into the snapshot that is persisted.
 	PortExplicit bool `json:"-"`
 }
-

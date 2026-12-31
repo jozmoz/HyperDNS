@@ -301,4 +301,3 @@ func TestLoadOrGenerateTLSConfigWithoutDomainFallsBack(t *testing.T) {
 		}
 	}
 }
-

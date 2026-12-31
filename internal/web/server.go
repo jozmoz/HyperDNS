@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"math"
@@ -56,6 +58,7 @@ type WebServer struct {
 	// subListenMu serializes (re)binding of the subscriber listener. A save can
 	// arrive while Start is still binding, and closing-then-listening on the same
 	// port without a lock races the socket against itself.
+	rulesMu       sync.Mutex // serialize dashboard policy writes and live reloads
 	subListenMu   sync.Mutex
 	stopServerCtx context.CancelFunc
 	api           *api.API
@@ -189,6 +192,7 @@ func NewWebServer(
 	// not be able to rotate the REST key through /api/v1/api-key when
 	// /api/settings/regenerate-api-key would demand the code.
 	apiInst.SetTOTPGate(ws.totpRequestGate)
+	apiInst.SetSubscriptionOrigin(ws.subscriptionOrigin)
 	return ws
 }
 
@@ -1170,7 +1174,7 @@ func (ws *WebServer) panelHTTPS() bool {
 	if strings.TrimSpace(ws.tlsSettings.GetDomain()) != "" {
 		return true
 	}
-	return ws.tlsSettings.PanelHTTPS
+	return ws.tlsSettings.Snapshot().PanelHTTPS
 }
 
 func (ws *WebServer) Stop() {
@@ -1258,10 +1262,11 @@ func redirectHost(host string) string {
 func (ws *WebServer) loadRulesConfig() map[string]any {
 	rules := map[string]any{}
 	for key := range matcher.PresetRuleKeys {
-		// Sensible defaults: sinkholing categories off, the bulk-download veto off,
-		// everything else on. The matcher owns which categories those are, so this asks
-		// it rather than naming them here and drifting from NewMatcher's own defaults.
+		// Config-file toggles can differ from the built-in defaults.
 		rules[key] = matcher.DefaultRuleEnabled(key)
+		if ws.matcher != nil {
+			rules[key] = ws.matcher.IsRuleEnabled(key)
+		}
 	}
 	rules["custom_proxied"] = []string{}
 	rules["custom_blocked"] = []string{}
@@ -1399,6 +1404,48 @@ func toStringSlice(val any) []string {
 	}
 }
 
+// ParseCustomRule decodes a JSON rule from either the dashboard or the first-run
+// configuration. Unknown keys return a zero policy to allow newer config files.
+func ParseCustomRule(key string, val any) (database.Policy, error) {
+	names := map[string]string{
+		"custom_proxied": "Custom Proxied Domains", "custom_blocked": "Custom Blocked Domains",
+		"custom_direct": "Custom Direct Domains", "custom_records": "Custom A Records",
+	}
+	name, ok := names[key]
+	if !ok {
+		return database.Policy{}, nil
+	}
+	var entries []string
+	if key == "custom_records" {
+		records, ok := val.(map[string]any)
+		if !ok {
+			return database.Policy{}, errors.New("Expected a record map")
+		}
+		for d, value := range records {
+			d = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(d)), ".")
+			ip, ok := value.(string)
+			ip = strings.TrimSpace(ip)
+			if !ok || d == "" || strings.ContainsAny(d, "= /:") || net.ParseIP(ip) == nil {
+				return database.Policy{}, errors.New("Invalid DNS record")
+			}
+			entries = append(entries, d+"="+ip)
+		}
+		slices.Sort(entries)
+	} else {
+		list, ok := val.([]any)
+		if !ok {
+			return database.Policy{}, errors.New("Expected a domain list for " + key)
+		}
+		for _, item := range list {
+			if _, ok := item.(string); !ok {
+				return database.Policy{}, errors.New("Expected domain names for " + key)
+			}
+		}
+		entries = toStringSlice(list)
+	}
+	return database.Policy{Key: key, Name: name, Category: "custom", Enabled: true, CustomDomains: entries}, nil
+}
+
 // handleConfigRules persists dashboard rule toggles & custom domain lists to
 // the database and applies them to the live matcher immediately.
 func (ws *WebServer) handleConfigRules(w http.ResponseWriter, r *http.Request) {
@@ -1408,82 +1455,47 @@ func (ws *WebServer) handleConfigRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req map[string]any
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	decoder := json.NewDecoder(r.Body)
+	if err := decoder.Decode(&req); err != nil || req == nil || decoder.Decode(new(any)) != io.EOF {
 		httpx.WriteJSONError(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
 
-	var customProxied, customBlocked, customDirect []string
-	customRecords := map[string]string{}
-
-	// Start from the persisted state so a partial update (e.g. only a preset
-	// toggle in the payload) never wipes the saved custom domain lists.
-	persisted := ws.loadRulesConfig()
-	customProxied = toStringSlice(persisted["custom_proxied"])
-	customBlocked = toStringSlice(persisted["custom_blocked"])
-	customDirect = toStringSlice(persisted["custom_direct"])
-	if m, ok := persisted["custom_records"].(map[string]string); ok {
-		customRecords = m
-	}
-
+	// Store only fields that were supplied. In particular a switch-only request
+	// cannot clobber lists edited by another request.
+	updates := make([]database.Policy, 0, len(req))
 	for key, val := range req {
-		if presetName, ok := matcher.PresetRuleKeys[key]; ok {
-			enabled, isBool := val.(bool)
-			if !isBool {
-				continue
+		if name, ok := matcher.PresetRuleKeys[key]; ok {
+			enabled, ok := val.(bool)
+			if !ok {
+				httpx.WriteJSONError(w, http.StatusBadRequest, "Expected a boolean for "+key)
+				return
 			}
-			_ = ws.db.SavePolicy(database.Policy{Key: key, Name: presetName, Category: "preset", Enabled: enabled})
-			if ws.matcher != nil {
-				ws.matcher.SetRuleEnabled(presetName, enabled)
-			}
+			updates = append(updates, database.Policy{Key: key, Name: name, Category: "preset", Enabled: enabled})
 			continue
 		}
-		switch key {
-		case "custom_proxied":
-			customProxied = toStringSlice(val)
-		case "custom_blocked":
-			customBlocked = toStringSlice(val)
-		case "custom_direct":
-			customDirect = toStringSlice(val)
-		case "custom_records":
-			// Replace rather than merge. Merging into the persisted map meant a
-			// record could be added but never removed: the UI sends the full
-			// desired set, so a domain the operator deleted was simply absent
-			// from the payload and survived every save. The three list keys above
-			// already replace, so this also makes the four behave alike.
-			if m, ok := val.(map[string]any); ok {
-				customRecords = make(map[string]string, len(m))
-				for d, ip := range m {
-					// Normalized the same way the matcher keys its index, so the
-					// persisted state and the live rule set agree on "pin.example."
-					d = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(d)), ".")
-					ipStr := strings.TrimSpace(fmt.Sprint(ip))
-					if d != "" && ipStr != "" {
-						customRecords[d] = ipStr
-					}
-				}
-			}
+		policy, err := ParseCustomRule(key, val)
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if policy.Key != "" {
+			updates = append(updates, policy)
 		}
 	}
-
-	// Persist custom lists (encoded inside Policy.CustomDomains)
-	_ = ws.db.SavePolicy(database.Policy{Key: "custom_proxied", Name: "Custom Proxied Domains", Category: "custom", Enabled: true, CustomDomains: customProxied})
-	_ = ws.db.SavePolicy(database.Policy{Key: "custom_blocked", Name: "Custom Blocked Domains", Category: "custom", Enabled: true, CustomDomains: customBlocked})
-	_ = ws.db.SavePolicy(database.Policy{Key: "custom_direct", Name: "Custom Direct Domains", Category: "custom", Enabled: true, CustomDomains: customDirect})
-	recordEntries := make([]string, 0, len(customRecords))
-	for d, ip := range customRecords {
-		recordEntries = append(recordEntries, d+"="+ip)
+	ws.rulesMu.Lock()
+	defer ws.rulesMu.Unlock()
+	if err := ws.db.SavePolicies(updates); err != nil {
+		httpx.WriteJSONErrorFor(w, http.StatusInternalServerError, err)
+		return
 	}
-	_ = ws.db.SavePolicy(database.Policy{Key: "custom_records", Name: "Custom A Records", Category: "custom", Enabled: true, CustomDomains: recordEntries})
-
-	// Apply custom lists to the live matcher and flush stale cache entries
-	if ws.matcher != nil {
-		ws.matcher.SetCustomRules(customProxied, customBlocked, customDirect, customRecords)
+	for _, p := range updates {
+		if p.Category == "preset" && ws.matcher != nil {
+			ws.matcher.SetRuleEnabled(p.Key, p.Enabled)
+		}
 	}
-	if ws.cache != nil {
-		ws.cache.Flush()
-	}
-
+	// Include named operator policies as well as the three editable lists.
+	ws.reloadAllCustomRules()
 	_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
@@ -1957,6 +1969,8 @@ func (ws *WebServer) reloadAllCustomRules() {
 }
 
 func (ws *WebServer) handlePolicies(w http.ResponseWriter, r *http.Request) {
+	ws.rulesMu.Lock()
+	defer ws.rulesMu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	switch r.Method {
 	case http.MethodGet:
@@ -2020,6 +2034,9 @@ func (ws *WebServer) handlePolicies(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteJSONErrorFor(w, http.StatusInternalServerError, err)
 			return
 		}
+		if _, ok := matcher.PresetRuleKeys[key]; ok && ws.matcher != nil {
+			ws.matcher.SetRuleEnabled(key, matcher.DefaultRuleEnabled(key))
+		}
 		ws.reloadAllCustomRules()
 		_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
 
@@ -2029,6 +2046,8 @@ func (ws *WebServer) handlePolicies(w http.ResponseWriter, r *http.Request) {
 }
 
 func (ws *WebServer) handlePolicyDelete(w http.ResponseWriter, r *http.Request) {
+	ws.rulesMu.Lock()
+	defer ws.rulesMu.Unlock()
 	if r.Method != http.MethodPost {
 		httpx.WriteMethodNotAllowed(w, "POST")
 		return
@@ -2043,6 +2062,9 @@ func (ws *WebServer) handlePolicyDelete(w http.ResponseWriter, r *http.Request) 
 	if err := ws.db.DeletePolicy(body.Key); err != nil {
 		httpx.WriteJSONErrorFor(w, http.StatusInternalServerError, err)
 		return
+	}
+	if _, ok := matcher.PresetRuleKeys[body.Key]; ok && ws.matcher != nil {
+		ws.matcher.SetRuleEnabled(body.Key, matcher.DefaultRuleEnabled(body.Key))
 	}
 	ws.reloadAllCustomRules()
 	w.Header().Set("Content-Type", "application/json")
@@ -2549,5 +2571,3 @@ func (ws *WebServer) handleSystemRestore(w http.ResponseWriter, r *http.Request)
 		"message": "Database backup restored successfully! Server settings have been reloaded.",
 	})
 }
-
-

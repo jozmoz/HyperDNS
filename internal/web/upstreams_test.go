@@ -206,4 +206,3 @@ func TestAddUpstreamNormalizesBareIP(t *testing.T) {
 		t.Errorf("stored upstreams = %v, want the bare IP normalized to :53", got.Upstreams)
 	}
 }
-

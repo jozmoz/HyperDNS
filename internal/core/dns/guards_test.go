@@ -453,4 +453,3 @@ func TestOtherRefusalsDoNotClaimProhibited(t *testing.T) {
 		}
 	}
 }
-

@@ -294,4 +294,3 @@ func (db *DB) encryptLegacySettings() (int, error) {
 	})
 	return converted, err
 }
-

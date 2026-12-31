@@ -53,4 +53,3 @@ func TestControlStartupNilIsNotFatal(t *testing.T) {
 		t.Fatal("controlStartupFatal(nil) = true")
 	}
 }
-

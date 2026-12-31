@@ -448,4 +448,3 @@ func TestUnusableVendorStylesheetIsNotEmbedded(t *testing.T) {
 		}
 	}
 }
-

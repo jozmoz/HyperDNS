@@ -696,4 +696,3 @@ func (ws *WebServer) StartACMEIfNeeded() {
 		log.Printf("[TLS] Certificate for %s is still not usable after issuance: %v", domain, err)
 	}
 }
-

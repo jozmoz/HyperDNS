@@ -118,4 +118,3 @@ func TestMigrationDoesNotTouchOtherSettings(t *testing.T) {
 		t.Errorf("migration clobbered an unrelated setting: %v", server)
 	}
 }
-

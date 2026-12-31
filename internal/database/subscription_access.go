@@ -234,6 +234,7 @@ func EnsureSubscriptionDefaults(s *SubscriptionSettings, panelDomain string, pan
 		return false, nil
 	}
 
+	enabled, usePanel := s.Enabled, s.UsePanelCertificate
 	s.Enabled = true
 	s.URIPath = "/sub"
 	s.Title = "JozmozDNS"
@@ -248,10 +249,14 @@ func EnsureSubscriptionDefaults(s *SubscriptionSettings, panelDomain string, pan
 	if persist == nil {
 		return true, nil
 	}
-	return true, persist(s)
+	if err := persist(s); err != nil {
+		s.Enabled, s.UsePanelCertificate = enabled, usePanel
+		s.URIPath, s.Title, s.Domain, s.Port = "", "", "", 0
+		return false, err
+	}
+	return true, nil
 }
 
 // ErrSubscriptionSettingsNil is returned by Apply on a nil *SubscriptionSettings,
 // which means the daemon was wired up wrong rather than that the update failed.
 var ErrSubscriptionSettingsNil = errors.New("subscription settings are not initialised")
-

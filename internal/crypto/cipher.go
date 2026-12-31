@@ -174,4 +174,3 @@ func (c *Cipher) MatchesBlindIndex(storedMAC, plaintext string) bool {
 	}
 	return false
 }
-

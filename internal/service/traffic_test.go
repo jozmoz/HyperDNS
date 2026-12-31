@@ -342,4 +342,3 @@ func TestFlushTrafficIsSerialised(t *testing.T) {
 		t.Fatalf("stored TrafficUsedBytes = %d, want 800 from 8 racing flushes", stored.TrafficUsedBytes)
 	}
 }
-

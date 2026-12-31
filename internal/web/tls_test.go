@@ -322,4 +322,3 @@ func TestEveryToastToneHasABranchInShowToast(t *testing.T) {
 		}
 	}
 }
-

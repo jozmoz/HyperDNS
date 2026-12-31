@@ -90,4 +90,3 @@ func TestLookupByTokenReturnsACopy(t *testing.T) {
 			second.Name, second.TrafficLimitGB)
 	}
 }
-

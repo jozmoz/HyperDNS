@@ -12,6 +12,7 @@ import (
 	"jozmozdns/internal/core/upstream"
 	"jozmozdns/internal/crypto"
 	"jozmozdns/internal/database"
+	"jozmozdns/internal/netutil"
 	"jozmozdns/internal/service"
 	"jozmozdns/internal/version"
 )
@@ -33,6 +34,33 @@ func clearScreen() {
 	} else {
 		fmt.Print("\033[H\033[2J")
 	}
+}
+
+// consoleOrigins reads the active endpoints for one menu render.
+func consoleOrigins(db *database.DB, server database.ServerSettingsSnapshot) (string, string) {
+	var tls database.TLSSettings
+	var sub database.SubscriptionSettings
+	if db != nil {
+		_ = db.GetSetting("tls", &tls)
+		_ = db.GetSetting("subscription", &sub)
+	}
+	host := server.PublicIP
+	if tls.Domain != "" {
+		host = tls.Domain
+	}
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	secure := tls.Domain != "" || tls.PanelHTTPS
+	panel := netutil.WebOrigin(host, server.WebPort, secure)
+	if sub.Domain != "" && !strings.EqualFold(sub.Domain, host) {
+		host, secure = sub.Domain, true
+	}
+	port := sub.Port
+	if port == 0 {
+		port = server.WebPort
+	}
+	return panel, netutil.WebOrigin(host, port, secure)
 }
 
 // RunInteractiveManager draws the console menu until the operator leaves it.
@@ -76,12 +104,15 @@ func RunInteractiveManager(
 		// can be rewritten by the dashboard while the console sits at this prompt, so
 		// both are read through the settings accessors. One Endpoint() call also means
 		// the three lines below cannot disagree with each other.
-		publicIP, apiBind := settings.Endpoint()
+		snapshot := settings.Snapshot()
+		publicIP, apiBind := snapshot.PublicIP, snapshot.APIBind
+		panel, portal := consoleOrigins(db, snapshot)
+		admin := panel + "/" + snapshot.AdminPath
 
 		fmt.Printf("\n %s• JozmozDNS Version:%s %s%s%s [%s]%s\n", Bold, Reset, Cyan, version.Get().Display, Reset, version.Get().Hash, Reset)
 		fmt.Printf(" %s• Server Status:%s %sONLINE%s | %sPublic IP:%s %s%s%s\n", Bold, Reset, Green, Reset, Bold, Reset, Cyan, publicIP, Reset)
-		fmt.Printf(" %s• Dashboard:%s http://%s:%d\n", Bold, Reset, publicIP, settings.WebPort)
-		fmt.Printf(" %s• REST API:%s  http://%s:%d/api/v1 (Bind: %s)\n", Bold, Reset, publicIP, settings.WebPort, apiBind)
+		fmt.Printf(" %s• Dashboard:%s %s/dash/\n", Bold, Reset, admin)
+		fmt.Printf(" %s• REST API:%s  %s/api/v2 (Bind: %s)\n", Bold, Reset, admin, apiBind)
 		fmt.Println(" ────────────────────────────────────────────────────────")
 		fmt.Printf("  %s[1]%s 📊 Service Status & Telemetry\n", Cyan, Reset)
 		fmt.Printf("  %s[2]%s 👥 List Subscriber Accounts & Tokens\n", Cyan, Reset)
@@ -111,9 +142,9 @@ func RunInteractiveManager(
 		case "1":
 			showTelemetry(stats, scanner)
 		case "2":
-			listClients(clients, settings, scanner)
+			listClients(clients, portal, scanner)
 		case "3":
-			addClient(clients, settings, scanner)
+			addClient(clients, portal, scanner)
 		case "4":
 			deleteClient(clients, scanner)
 		case "5":
@@ -143,12 +174,10 @@ func RunInteractiveManager(
 		case "11":
 			manageWebPort(db, settings, dnsSettings, sniSettings, scanner)
 		case "12":
-			publicIP, apiBind := settings.Endpoint()
-			host := publicIP
-			if apiBind == "127.0.0.1" {
-				host = "127.0.0.1"
+			base := panel
+			if apiBind == "127.0.0.1" && strings.HasPrefix(panel, "http://") {
+				base = netutil.WebOrigin("127.0.0.1", snapshot.WebPort, false)
 			}
-			base := "http://" + host + ":" + fmt.Sprint(settings.WebPort)
 			unlockLoginLockouts(base, settings.GetAPIKey(), settings.GetAdminPath())
 			waitEnter(scanner)
 		case "0", "exit", "q":
@@ -222,11 +251,8 @@ func formatUptime(sec int64) string {
 	}
 }
 
-func listClients(clients *service.ClientService, settings *database.ServerSettings, s *bufio.Scanner) {
+func listClients(clients *service.ClientService, portal string, s *bufio.Scanner) {
 	list, err := clients.ListClients()
-	// One read for the whole listing, so every printed URL names the same host even
-	// if the dashboard changes the advertised IP while this is printing.
-	publicIP := settings.GetPublicIP()
 	fmt.Printf("\n=== Registered Subscriber Accounts (%d) ===\n", len(list))
 	if err != nil || len(list) == 0 {
 		fmt.Println(" No subscribers found.")
@@ -256,13 +282,13 @@ func listClients(clients *service.ClientService, settings *database.ServerSettin
 			fmt.Printf(" [%d] %s (ID: %s) | Status: %v\n", i+1, c.Name, c.ID, c.Enabled)
 			fmt.Printf("     • IP: %s | Expire: %s\n", ip, exp)
 			fmt.Printf("     • Traffic: %s | Policies: %s\n", trafficStr, policiesStr)
-			fmt.Printf("     • Sub Portal URL: http://%s:%d/sub/%s\n\n", publicIP, settings.WebPort, c.Token)
+			fmt.Printf("     • Sub Portal URL: %s/sub/%s\n\n", portal, c.Token)
 		}
 	}
 	waitEnter(s)
 }
 
-func addClient(clients *service.ClientService, settings *database.ServerSettings, s *bufio.Scanner) {
+func addClient(clients *service.ClientService, portal string, s *bufio.Scanner) {
 	fmt.Print("\nEnter Client Name: ")
 	s.Scan()
 	name := strings.TrimSpace(s.Text())
@@ -291,7 +317,7 @@ func addClient(clients *service.ClientService, settings *database.ServerSettings
 		fmt.Printf("\n%s✓ Account Created Successfully!%s\n", Green, Reset)
 		fmt.Printf("  • Name: %s (ID: %s)\n", c.Name, c.ID)
 		fmt.Printf("  • Token: %s\n", c.Token)
-		fmt.Printf("  • 1-Click Register URL: http://%s:%d/ip/%s\n", settings.GetPublicIP(), settings.WebPort, c.Token)
+		fmt.Printf("  • Subscriber portal: %s/sub/%s\n", portal, c.Token)
 	}
 	waitEnter(s)
 }
@@ -390,4 +416,3 @@ func RunConsoleDiagnostics() {
 // UninstallJozmozDNS lives in uninstall.go. The version that used to be here deleted
 // /opt/JozmozDNS — data.db and master.key included — without a backup and without removing
 // the resolved drop-in, so the host it "uninstalled" from was left with no resolver at all.
-

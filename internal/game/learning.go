@@ -8,13 +8,13 @@ import (
 
 // LearningReport summarizes insights collected during learning mode.
 type LearningReport struct {
-	Mode               LearningMode          `json:"mode"`
-	GeneratedAt        time.Time             `json:"generated_at"`
-	TotalObserved      int                   `json:"total_observed"`
-	PendingReviewCount int                   `json:"pending_review_count"`
-	Candidates         []DiscoveryCandidate  `json:"candidates"`
-	RecentAuditLogs    []AuditEntry          `json:"recent_audit_logs"`
-	ActiveProfiles     []string              `json:"active_profiles"`
+	Mode               LearningMode         `json:"mode"`
+	GeneratedAt        time.Time            `json:"generated_at"`
+	TotalObserved      int                  `json:"total_observed"`
+	PendingReviewCount int                  `json:"pending_review_count"`
+	Candidates         []DiscoveryCandidate `json:"candidates"`
+	RecentAuditLogs    []AuditEntry         `json:"recent_audit_logs"`
+	ActiveProfiles     []string             `json:"active_profiles"`
 }
 
 // LearningManager coordinates Learning Mode operation, proposals, approvals and report exports.
@@ -186,5 +186,3 @@ func (lm *LearningManager) ExportReportJSON() ([]byte, error) {
 	}
 	return json.MarshalIndent(report, "", "  ")
 }
-
-

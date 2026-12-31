@@ -327,4 +327,3 @@ func TestPublicSubAPIDoesNotLeakTheRegisterSecret(t *testing.T) {
 			"the operator's edit modal and provisioning card read it from there")
 	}
 }
-

@@ -162,4 +162,3 @@ func TestPersistWebPortWithNoCallbackDoesNothing(t *testing.T) {
 		t.Error("PersistWebPort mutated the live WebPort when handed no persist callback")
 	}
 }
-

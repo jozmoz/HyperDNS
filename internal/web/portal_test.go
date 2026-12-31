@@ -690,5 +690,3 @@ func TestSubAuthAPI(t *testing.T) {
 		t.Fatalf("GET /api/sub/<token>/auth = %d, want 405", w.Code)
 	}
 }
-
-

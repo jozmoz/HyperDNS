@@ -910,4 +910,3 @@ func TestDeleteClientReportsAMissingID(t *testing.T) {
 		t.Errorf("the second DeleteClient = %v, want ErrClientNotFound", err)
 	}
 }
-

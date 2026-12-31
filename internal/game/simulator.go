@@ -129,5 +129,3 @@ func (rs *RuleSimulator) Simulate(req RuleSimulationRequest) (*RuleSimulationRes
 		AffectedDomains:  affected,
 	}, nil
 }
-
-

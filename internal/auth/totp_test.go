@@ -119,4 +119,3 @@ func codeFor(t *testing.T, secret string, at time.Time) string {
 	v := (uint64(sum[off])&0x7f)<<24 | uint64(sum[off+1])<<16 | uint64(sum[off+2])<<8 | uint64(sum[off+3])
 	return fmt.Sprintf("%06d", v%1000000)
 }
-

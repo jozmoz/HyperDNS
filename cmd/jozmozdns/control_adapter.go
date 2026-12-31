@@ -405,4 +405,3 @@ var (
 // Keep fmt imported in older Go toolchains where errors.As formatting in a
 // wrapped adapter error is useful to callers during diagnostics.
 var _ = fmt.Sprintf
-

@@ -623,5 +623,3 @@ func (s *Store) SaveLearningSettings(cfg LearningSettings) error {
 		return b.Put([]byte("hgi_learning"), data)
 	})
 }
-
-

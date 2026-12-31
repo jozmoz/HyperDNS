@@ -728,4 +728,3 @@ func TestUpdateClientRejectsAnUnknownCycle(t *testing.T) {
 		t.Errorf("an account with no cycle reports a reset date of %s", got.Format(time.RFC3339))
 	}
 }
-

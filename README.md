@@ -1,7 +1,7 @@
 # ⚡ JozmozDNS — Standalone SmartDNS & Anti-Sanction Gaming Gateway
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Release-v2.5.0-00f0ff?style=for-the-badge&logo=rocket" alt="Version">
+  <img src="https://img.shields.io/badge/Release-v2.8.0-00f0ff?style=for-the-badge&logo=rocket" alt="Version">
   <img src="https://img.shields.io/badge/Status-Production--Ready-emerald?style=for-the-badge" alt="Status">
   <img src="https://img.shields.io/badge/Language-Go%201.26-00ADD8?style=for-the-badge&logo=go" alt="Go">
   <img src="https://img.shields.io/badge/Architecture-Single%20Binary%20(Zero%20CGO)-a855f7?style=for-the-badge" alt="Single Binary">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/JozmozDNS-dashboard.png" alt="JozmozDNS dashboard — live telemetry, QPS graph and policy presets" width="880">
+  <img src="docs/hyperdns-dashboard.png" alt="JozmozDNS dashboard — live telemetry, QPS graph and policy presets" width="880">
 </p>
 
 > [!NOTE]
@@ -55,7 +55,7 @@ It transforms any single cloud VPS (even a \$3/month 1-Core CPU / 1GB RAM instan
 - **Zero Client Software Required:** Console and router users simply set the DNS IP.
 - **Dedicated Windows Client:** Gamers playing competitive games with strict anti-cheats (such as FACEIT) can connect via the JozmozDNS Windows app for full system-wide DNS tunneling.
 - **Zero VPN Overhead:** Game UDP traffic (voice, physics, tick rate) connects directly to official servers without double encryption or MTU packet fragmentation.
-- **1-Click Self-Healing Registration:** Dynamic mobile & residential IPs update automatically via private one-click slugs (`/ip/{token}`).
+- **Subscriber IP registration** uses the read-only `/sub/{token}` portal and an explicit `POST /ip/{token}` with the registration secret.
 
 ---
 
@@ -86,7 +86,7 @@ blames.
 Also required: a **domain** pointed at the server (HTTPS is mandatory; the
 daemon issues its own certificate), and these ports reachable: 53 UDP+TCP,
 80 TCP (ACME HTTP-01, issuance only), the panel port, and optionally 853 (DoT)
-and 8443 (DoH).
+and 9443 (DoH).
 
 ---
 
@@ -95,7 +95,7 @@ and 8443 (DoH).
 ### Option 1: One-Line Linux Installer (Recommended)
 Run as `root` on Ubuntu, Debian, or AlmaLinux/Rocky/CentOS:
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.sh)
 ```
 
 > **Interactive Terminal Console (`jdns`, `jozmozdns`, `jmdns` or `JozmozDNS`):**
@@ -103,34 +103,38 @@ bash <(curl -Ls https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.s
 
 
 > [!IMPORTANT]
-> **The installer never upgrades in place.** An existing install is archived to `/root/jozmozdns-preinstall-<date>.tar.gz` (its sha256 printed — the only copy of the old data), then **replaced**: fresh config, fresh credentials, fresh certificates. An interactive run types `FRESH` to confirm the wipe; a piped `curl | bash` run refuses unless `JozmozDNS_FRESH=1` or `JOZMOZDNS_FRESH=1` is set.
+> **Existing installations** should have a separate backup of the database and `master.key`. The online installer supports updates and saves initial credentials in `/opt/JozmozDNS/credentials.txt` with mode `0600`. Remove it after saving the password in a password manager. Installing from a bundle or using `JOZMOZDNS_REF` on an existing installation archives and replaces it after `FRESH` confirmation.
+
+Three optional groups for game mods, package registries and inference APIs are off by default. See the [service catalog](docs/PRESET_CATALOG.md).
+
+For Telegram, set `HYPERDNS_API_BASE` to `https://<domain>:<panel-port>/<admin-path>/api/v2`. Store `HYPERDNS_API_KEY`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ADMIN_CHAT_IDS` in the private service environment. Link an account in private chat with `/link TOKEN REGISTER_SECRET`. Purchases require `PAYMENT_CARD_NUMBER` or `PAYMENT_CRYPTO_WALLET`.
 >
-> **A panel domain is mandatory** — its A record must point at the server. The daemon issues the Let's Encrypt certificate **itself** over its own port-80 listener: no certbot, no acme.sh, nothing to stop the service for. Non-interactive: `JOZMOZDNS_DOMAIN=dns.example.com JOZMOZDNS_EMAIL=you@example.com bash install.sh`. If issuance fails the installer states the cause and exits rather than printing success. Renewal is daily and automatic.
+> **For a public TLS certificate**, point the panel domain’s A record at your server. The daemon issues the Let's Encrypt certificate **itself** over its own port-80 listener: no certbot, no acme.sh, nothing to stop the service for. Non-interactive: `JOZMOZDNS_DOMAIN=dns.example.com JOZMOZDNS_EMAIL=you@example.com bash install.sh`. If issuance fails the installer states the cause and exits rather than printing success. Renewal is daily and automatic.
 >
 > **Subscribers self-serve IP changes** through a secret: `/sub/<token>` is a read-only portal, and moving the binding is `POST /ip/<token>` with the account's registration secret. A leaked portal link alone cannot steal the binding.
 
 ### Option 2: Pre-Compiled Standalone Binary
 ```bash
 # On Linux:
-chmod +x ./bin/jozmozdns_linux_amd64
-sudo ./bin/jozmozdns_linux_amd64 -server -web-port 8080
+chmod +x ./JozmozDNS-linux-amd64
+sudo ./JozmozDNS-linux-amd64 -server -web-port 8080
 
 # On Windows (PowerShell or cmd, from the folder you extracted):
-.\bin\jozmozdns.exe -server -web-port 8080
+.\JozmozDNS-windows-amd64.exe -server -web-port 8080
 ```
 
 ### Option 3: Compile from Source
 ```bash
 git clone https://github.com/jozmoz/HyperDNS.git
-cd "JozmozDNS"
-go build -ldflags="-s -w" -o bin/jozmozdns ./cmd/JozmozDNS
+cd HyperDNS
+go build -ldflags="-s -w" -o bin/jozmozdns ./cmd/jozmozdns
 ./bin/jozmozdns -server
 ```
 
 ### Option 4: Docker / Docker Compose
 ```bash
 git clone https://github.com/jozmoz/HyperDNS.git
-cd "JozmozDNS"
+cd HyperDNS
 mkdir -p data certs
 docker compose up -d
 ```
@@ -197,7 +201,7 @@ The container runs with `network_mode: host` on purpose. A NAT hop on every UDP 
 
 ### 🔐 4. Encrypted DNS That Reuses Its Connections
 - **Plain UDP/TCP on 53, DNS-over-TLS on 853, DNS-over-HTTPS on its own port
-  (8443 default, configurable)** — one daemon, one process. The DoH listener
+  (9443 default, configurable)** — one daemon, one process. The DoH listener
   answers `/dns-query` and the public portal routes only; the admin namespace
   never reaches it (v2.2.0).
 - **An idle DoT connection is held for 60 seconds** (30 s on plain TCP), and there is no per-connection query limit. What a DoT client pays for a new connection is a full TLS handshake, so a phone on Android Private DNS that looks something up every few seconds used to re-handshake for nearly every name — tens of milliseconds, on mobile data, on the query that starts a game.
@@ -322,7 +326,7 @@ REST API.
 ## 🌐 Web Administration Dashboard
 
 The dashboard is not at the host root. On first start the daemon prints its one
-**hidden login address** to the log — `https://<domain>/<admin-path>/login` — and
+**hidden login address** to the log — `https://<domain>:<panel-port>/<admin-path>/login` — and
 that is the only URL that reaches it. Bookmark it then; the path is a random
 16-hex string, and the address is printed exactly once. To recover it later: the
 TUI banner shows the dashboard URL, `jmdns status` reports listener and
@@ -451,7 +455,6 @@ unblocked your games or your work, consider buying me a coffee.
 | 💰 **USDT · BEP20** | `0x0F982640a69D3B9FB944840D7DA8bECCfcF0bb9E` |
 | 💰 **TON** | `UQAyLUyxew-eggwhxbzsAZZZ9ULM8MYOk-3IXFh7tNC33LNt` |
 
-All methods, with copy buttons: **[izumirain.github.io](https://izumirain.github.io/)**
 
 ---
 

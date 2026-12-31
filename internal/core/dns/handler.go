@@ -671,4 +671,3 @@ func (h *Handler) logQuery(start time.Time, ip, account, proto, domain, rule, ac
 		Cached:      cached,
 	})
 }
-

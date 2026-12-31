@@ -103,4 +103,3 @@ func (ws *WebServer) sseTicketAuthorized(r *http.Request) bool {
 	t := r.URL.Query().Get("ticket")
 	return t != "" && ws.sseTickets.consume(t)
 }
-

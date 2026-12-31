@@ -325,4 +325,3 @@ func TestTLSPanelDoesNotAnswerPlaintext(t *testing.T) {
 		t.Errorf("plaintext request returned status %d, want 400", resp.StatusCode)
 	}
 }
-

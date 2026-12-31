@@ -508,4 +508,3 @@ func sanitizedError(err error) string {
 	}
 	return "control request failed"
 }
-

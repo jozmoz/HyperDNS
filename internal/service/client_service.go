@@ -69,13 +69,13 @@ func normalizeAllowedIP(raw string) (string, error) {
 }
 
 type UpdateClientRequest struct {
-	Name           *string    `json:"name"`
-	UUID           *string    `json:"uuid"`
-	AllowedIP      *string    `json:"allowed_ip"`
-	TrafficLimitGB *float64   `json:"traffic_limit_gb"`
-	ExpiresAt      *time.Time `json:"expires_at"`
-	DaysToAdd      *int       `json:"days_to_add"`
-	Enabled        *bool      `json:"enabled"`
+	Name           *string                        `json:"name"`
+	UUID           *string                        `json:"uuid"`
+	AllowedIP      *string                        `json:"allowed_ip"`
+	TrafficLimitGB *float64                       `json:"traffic_limit_gb"`
+	ExpiresAt      *time.Time                     `json:"expires_at"`
+	DaysToAdd      *int                           `json:"days_to_add"`
+	Enabled        *bool                          `json:"enabled"`
 	Note           *string                        `json:"note"`
 	CustomPolicies *[]string                      `json:"custom_policies"`
 	MaxDevices     *int                           `json:"max_devices"`
@@ -998,4 +998,3 @@ func (s *ClientService) tokenBindLock(token string) *sync.Mutex {
 	}
 	return m
 }
-

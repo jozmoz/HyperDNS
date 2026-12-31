@@ -50,4 +50,3 @@ func ClientErrorStatus(err error) int {
 func WriteClientError(w http.ResponseWriter, err error) {
 	WriteJSONErrorFor(w, ClientErrorStatus(err), err)
 }
-

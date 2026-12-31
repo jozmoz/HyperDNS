@@ -10,6 +10,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 
 	"jozmozdns/internal/bootstrap"
+	"jozmozdns/internal/core/matcher"
 	"jozmozdns/internal/crypto"
 	"jozmozdns/internal/database"
 	"jozmozdns/internal/web"
@@ -449,3 +450,53 @@ func TestStdinIsInteractiveRejectsAnUnstatableFile(t *testing.T) {
 // the alternative (build-tagged ioctl probes per OS) cannot be compiled or tested
 // on the Windows workstation this repo is developed on.
 
+func TestCustomConfigSeedsOnlyFreshStore(t *testing.T) {
+	dir := t.TempDir()
+	cipher, err := crypto.NewCipher(bytes.Repeat([]byte{0x42}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := database.Open(filepath.Join(dir, "data.db"), cipher)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	path := filepath.Join(dir, "config.json")
+	config := `{"rules":{"custom_proxied":["mirror.example"],"custom_records":{"db.example":"192.0.2.5"},"enable_packages":true}}`
+	if err := os.WriteFile(path, []byte(config), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m := matcher.NewMatcher()
+	applyRulesFromConfig(path, m, db)
+	loadPersistedRules(db, m)
+	if got, _ := m.Match("mirror.example"); got != matcher.ActionProxy {
+		t.Fatal("missing initial domain")
+	}
+	if ip, ok := m.GetCustomRecord("db.example"); !ok || ip != "192.0.2.5" {
+		t.Fatalf("initial record: %q", ip)
+	}
+	if !m.IsRuleEnabled("enable_packages") {
+		t.Fatal("missing initial toggle")
+	}
+	if err := db.SavePolicy(database.Policy{Key: "custom_proxied", Category: "custom"}); err != nil {
+		t.Fatal(err)
+	}
+	applyRulesFromConfig(path, m, nil)
+	loadPersistedRules(db, m)
+	if got, _ := m.Match("mirror.example"); got != matcher.ActionDirect {
+		t.Fatal("empty operator list was replaced")
+	}
+}
+
+func TestPasswordInputKeepsSpecialCharacters(t *testing.T) {
+	want := "something / with & symbols"
+	got, err := readNewPassword(strings.NewReader(want + "\r\nsecond line\n"))
+	if err != nil || got != want {
+		t.Fatalf("incorrect line read: %v", err)
+	}
+	for _, v := range []string{"", "   \n", "bad\x00data", strings.Repeat("a", 1025)} {
+		if _, err := readNewPassword(strings.NewReader(v)); err == nil {
+			t.Error("invalid input accepted")
+		}
+	}
+}

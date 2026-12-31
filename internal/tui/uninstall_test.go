@@ -368,4 +368,3 @@ func TestCopyPrivateFileReportsFailures(t *testing.T) {
 		t.Error("copying into a directory that does not exist returned no error")
 	}
 }
-

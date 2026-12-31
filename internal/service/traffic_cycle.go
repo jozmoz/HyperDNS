@@ -263,4 +263,3 @@ func (s *ClientService) resetTrafficCycle(id string, newCount uint64) bool {
 		client.Name, id, client.TrafficPrevCycleBytes)
 	return true
 }
-

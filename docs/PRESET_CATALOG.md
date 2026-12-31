@@ -288,7 +288,7 @@ CDNs are forced direct.
 
 | Domain group | Hosts |
 | :--- | :--- |
-| Search | `google.com`, `*.google.com`, `youtu.be`, `*.youtu.be`, `gg.gg`, `*.gg.gg` |
+| Search | `google.com`, `*.google.com`, `youtu.be`, `*.youtu.be` |
 | Gmail | `gmail.com`, `*.gmail.com` |
 | YouTube | `youtube.com`, `*.youtube.com`, `youtube-nocookie.com`, `*.youtube-nocookie.com`, `ytimg.com`, `*.ytimg.com`, `googlevideo.com`, `*.googlevideo.com` |
 
@@ -306,7 +306,7 @@ carries. Every entry is a specific vendor's own domain.
 | Mistral | `mistral.ai`, `*.mistral.ai` |
 | OpenRouter / Together / Groq | `openrouter.ai`, `*.openrouter.ai`, `together.ai`, `*.together.ai`, `groq.com`, `*.groq.com` |
 | Poe / Midjourney / You | `poe.com`, `*.poe.com`, `midjourney.com`, `*.midjourney.com`, `you.com`, `*.you.com` |
-| Claude (web) | `lechat.claude.com` |
+| Claude (web) | `claude.ai` |
 
 ### Social & Messaging (`enable_social`)
 
@@ -322,3 +322,13 @@ here the way `discordcdn.com` belongs to the Discord preset.
 | WhatsApp | `whatsapp.com`, `*.whatsapp.com` |
 | Telegram | `telegram.org`, `*.telegram.org`, `t.me` |
 | Reddit | `reddit.com`, `*.reddit.com`, `redd.it`, `*.redditstatic.com`, `*.redditstatic.com` |
+
+## Optional service groups
+
+These groups start disabled. Enable the group and assign its policy to the relevant subscribers. A domain rule covers the named host and its subdomains. API groups cover the listed endpoints only.
+
+| Policy | Services and matching domains |
+| --- | --- |
+| `enable_mods` | [Modrinth](https://docs.modrinth.com/api/) (`modrinth.com`), [CurseForge](https://docs.curseforge.com/rest-api/) (`curseforge.com`), [Nexus Mods](https://api-docs.nexusmods.com/) (`nexusmods.com`) |
+| `enable_packages` | [NuGet](https://learn.microsoft.com/en-us/NuGet/api/overview) (`nuget.org`), [RubyGems](https://guides.rubygems.org/rubygems-org-api/) (`rubygems.org`), [Packagist](https://packagist.org/apidoc) (`packagist.org`), [Dart Pub](https://dart.dev/tools/pub/packages) (`pub.dev`) |
+| `enable_inference` | [Cohere](https://docs.cohere.com/v2/reference/about) (`api.cohere.com`), [Fireworks AI](https://docs.fireworks.ai/tools-sdks/openai-compatibility) (`api.fireworks.ai`), [Cerebras](https://inference-docs.cerebras.ai/quickstart) (`api.cerebras.ai`) |

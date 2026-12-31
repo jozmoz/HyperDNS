@@ -342,4 +342,3 @@ func TestFullRelayTableIsRefusedNotUnreadable(t *testing.T) {
 			"unreadable destination, and conflating them points the operator at the wrong fault", unreadable)
 	}
 }
-

@@ -12,7 +12,7 @@
     "enabled": true,
     "port": 53,
     "dot_port": 853,
-    "doh_port": 8443,
+    "doh_port": 9443,
     "upstreams": [
       "1.1.1.1:53",
       "8.8.8.8:53",
@@ -69,9 +69,12 @@
     "enable_adblock": false,
     "enable_familysafe": false,
     "enable_downloads": false,
+    "enable_mods": false,
+    "enable_packages": false,
+    "enable_inference": false,
+    "custom_direct": [],
     "custom_proxied": [],
     "custom_blocked": [],
-    "custom_direct": [],
     "custom_records": {}
   },
   "access": {

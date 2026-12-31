@@ -34,7 +34,10 @@ jobs:
 
       - name: Restore script regression tests
         run: |
-          for script in scripts/*.sh offline-bundle/install.sh offline-bundle/scripts/*.sh; do bash -n "$script"; done
+          for script in install.sh scripts/*.sh offline-bundle/install.sh offline-bundle/scripts/*.sh; do bash -n "$script"; done
+          cmp install.sh scripts/install.sh
+          cmp scripts/install-offline.sh offline-bundle/install.sh
+          cmp config.example.json offline-bundle/config.example.json
           cmp scripts/restore.sh offline-bundle/scripts/restore.sh
           cmp scripts/uninstall.sh offline-bundle/scripts/uninstall.sh
           python3 tests/scripts/test_restore.py
@@ -70,19 +73,19 @@ jobs:
           mkdir -p dist
           
           # Linux AMD64
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o dist/JozmozDNS-linux-amd64 ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o dist/JozmozDNS-linux-amd64 ./cmd/jozmozdns
           
           # Linux ARM64
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o dist/JozmozDNS-linux-arm64 ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o dist/JozmozDNS-linux-arm64 ./cmd/jozmozdns
           
           # Windows AMD64
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o dist/JozmozDNS-windows-amd64.exe ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o dist/JozmozDNS-windows-amd64.exe ./cmd/jozmozdns
           
           # macOS ARM64 (Apple Silicon)
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "-s -w" -o dist/JozmozDNS-darwin-arm64 ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "-s -w" -o dist/JozmozDNS-darwin-arm64 ./cmd/jozmozdns
           
           # macOS AMD64 (Intel)
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags "-s -w" -o dist/JozmozDNS-darwin-amd64 ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags "-s -w" -o dist/JozmozDNS-darwin-amd64 ./cmd/jozmozdns
           
           # Build Offline Bundle. scripts/uninstall.sh is the canonical copy;
           # offline-bundle/scripts/ holds the mirror kept

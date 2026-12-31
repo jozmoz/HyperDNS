@@ -384,4 +384,3 @@ func TestPreDBCommandSubprocessHelper(t *testing.T) {
 	}
 	os.Exit(exitCode)
 }
-

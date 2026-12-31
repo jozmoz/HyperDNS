@@ -2031,7 +2031,7 @@
                   </label>
                 </div>
                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                  Unblocks Google Antigravity, Google AI Studio, Google Flow, Gemini, Copilot, Perplexity, and AI Developer APIs. OpenAI and Claude ride the Developer 403 policy.
+                  Unblocks Google Antigravity, Google AI Studio, Google Flow, Gemini, Copilot, Perplexity, and AI Developer APIs. Includes ChatGPT, Claude and Hugging Face.
                 </p>
               </div>
             </div>
@@ -2073,6 +2073,72 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             
+            <!-- Policy: Game Mods -->
+            <div class="glass-panel policy-card p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="policy-icon"><i data-feather="package" class="w-4 h-4"></i></span>
+                    <div>
+                      <h4 class="text-xs sm:text-sm font-bold text-cyan-300 font-heading">Game Mods</h4>
+                      <span class="text-[9px] sm:text-[10px] text-slate-400 font-mono">Modrinth · CurseForge · Nexus Mods</span>
+                    </div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="preset-mods" aria-label="Game Mods">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  Route mod sites and their APIs. Downloads on these domains use server bandwidth.
+                </p>
+              </div>
+            </div>
+
+            <!-- Policy: Package Registries -->
+            <div class="glass-panel policy-card p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="policy-icon"><i data-feather="package" class="w-4 h-4"></i></span>
+                    <div>
+                      <h4 class="text-xs sm:text-sm font-bold text-cyan-300 font-heading">Package Registries</h4>
+                      <span class="text-[9px] sm:text-[10px] text-slate-400 font-mono">NuGet · RubyGems · Packagist · Dart</span>
+                    </div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="preset-packages" aria-label="Package Registries">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  Route package lookups and downloads on these registries. Shared storage domains stay direct.
+                </p>
+              </div>
+            </div>
+
+            <!-- Policy: AI APIs -->
+            <div class="glass-panel policy-card p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="policy-icon"><i data-feather="cpu" class="w-4 h-4"></i></span>
+                    <div>
+                      <h4 class="text-xs sm:text-sm font-bold text-cyan-300 font-heading">AI APIs</h4>
+                      <span class="text-[9px] sm:text-[10px] text-slate-400 font-mono">Cohere · Fireworks · Cerebras</span>
+                    </div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="preset-inference" aria-label="AI APIs">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  Route requests to the three inference API hosts. Billing and API keys stay with each provider.
+                </p>
+              </div>
+            </div>
+
             <!-- Policy: Developer 403 -->
             <div class="glass-panel policy-card p-4 flex flex-col justify-between">
               <div>
@@ -2390,45 +2456,11 @@
             <button class="api-snippet-tab px-3 py-1.5 rounded-lg text-xs font-bold font-heading bg-slate-900 text-slate-400 hover:text-white" data-snippet="nodejs">Node.js / Telegram Bot</button>
           </div>
 
-          <pre id="snippet-curl" class="api-snippet-content p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800/80"># 1. Check Engine Health
-curl -X GET "http://127.0.0.1:8080/api/v1/status" \
-  -H "X-API-Key: hdns_live_your_key_here"
+          <pre id="snippet-curl" class="api-snippet-content p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800/80">…</pre>
 
-# 2. Create User Account (30 Days)
-curl -X POST "http://127.0.0.1:8080/api/v1/clients" \
-  -H "X-API-Key: hdns_live_your_key_here" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Gamer-VIP","expires_days":30}'</pre>
+          <pre id="snippet-python" class="api-snippet-content p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800/80 hidden">…</pre>
 
-          <pre id="snippet-python" class="api-snippet-content p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800/80 hidden">import requests
-
-API_URL = "http://127.0.0.1:8080/api/v1"
-HEADERS = {"X-API-Key": "hdns_live_your_key_here"}
-
-# Create subscriber account on plan purchase
-def create_smartdns_user(username, days=30):
-    res = requests.post(f"{API_URL}/clients", headers=HEADERS, json={
-        "name": username,
-        "expires_days": days
-    }).json()
-    if res.get("success"):
-        return res["data"]["register_url"]
-    return None</pre>
-
-          <pre id="snippet-nodejs" class="api-snippet-content p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800/80 hidden">const axios = require('axios');
-
-const client = axios.create({
-  baseURL: 'http://127.0.0.1:8080/api/v1',
-  headers: { 'X-API-Key': 'hdns_live_your_key_here' }
-});
-
-// Example Telegram Bot Handler
-async function onBuySubscription(ctx, username) {
-  const { data } = await client.post('/clients', { name: username, expires_days: 30 });
-  if (data.success) {
-    ctx.reply(`🎉 SmartDNS Created!\n🔗 Register IP: ${data.data.register_url}`);
-  }
-}</pre>
+          <pre id="snippet-nodejs" class="api-snippet-content p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800/80 hidden">…</pre>
         </div>
 
       </section>

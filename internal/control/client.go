@@ -142,4 +142,3 @@ func decodeProtocolError(resp *http.Response) error {
 	}
 	return NewError(resp.StatusCode, payload.Error.Code, payload.Error.Message, nil)
 }
-

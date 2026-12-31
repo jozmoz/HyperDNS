@@ -85,11 +85,9 @@ func (ws *WebServer) handleSubDataAPI(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	serverHost := serverDNS
-	if ws.tlsSettings != nil {
-		if d := ws.tlsSettings.GetDomain(); d != "" {
-			serverHost = d
-		}
+	serverHost := ws.dnsTLSHost()
+	if serverHost == "" {
+		serverHost = serverDNS
 	}
 
 	view := ws.clients.ViewClient(client)
@@ -98,10 +96,10 @@ func (ws *WebServer) handleSubDataAPI(w http.ResponseWriter, r *http.Request) {
 	view.Note = ""
 
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"success":     true,
-		"client":      &view,
-		"detected_ip": clientIP,
-		"server_dns":  serverDNS,
+		"success":            true,
+		"client":             &view,
+		"detected_ip":        clientIP,
+		"server_dns":         serverDNS,
 		"server_host":        serverHost,
 		"has_domain":         serverHost != serverDNS,
 		"traffic_used_bytes": view.TrafficUsedBytes,
@@ -530,8 +528,8 @@ type portalData struct {
 	// template used to hardcode 8443/853 (v2.1.0 B-17 remediation), handing
 	// every subscriber of a port-moved install a copy button for a dead
 	// endpoint.
-	DoHPort int
-	DoTPort int
+	DoHURL     string
+	DoTAddress string
 	// ThemeCSS is the operator's custom stylesheet, already sanitised and
 	// wrapped in its own <style> element (or empty). template.CSS marks it as
 	// raw text for html/template — the sanitiser above it is the primary
@@ -685,8 +683,7 @@ func (ws *WebServer) renderIPResultPage(w http.ResponseWriter, r *http.Request, 
 		ServerDNS: safeHostDisplay(serverDNS),
 		Title:     ws.subSettings.GetTitle(),
 		Version:   version.Display(),
-		DoHPort:   dohPortForDisplay(ws.dnsCfg),
-		DoTPort:   dotPortForDisplay(ws.dnsCfg),
+		DoHURL:    ws.DoHURL(),
 		// The operator's stylesheet lands after the built-in one, pre-sanitised:
 		// <style>/<script> tags escaped, @import and external url() stripped, so
 		// the page a subscriber loads cannot be turned into a data-exfiltration
@@ -703,18 +700,17 @@ func (ws *WebServer) renderIPResultPage(w http.ResponseWriter, r *http.Request, 
 	// (v2.2.0) outranks the panel's: it is the name the 853/8443 listeners'
 	// own certificate covers, which is the pair Android's Private DNS and the
 	// DoH URL below actually handshake against.
-	if ws.tlsSettings != nil {
-		if d := safeHostDisplay(ws.tlsSettings.GetDoTDomain()); d != "" {
-			data.ServerHost = d
-			data.HasDomain = true
-		} else if d := safeHostDisplay(ws.tlsSettings.GetDomain()); d != "" {
-			data.ServerHost = d
-			data.HasDomain = true
-		}
+	if d := ws.dnsTLSHost(); d != "" {
+		data.ServerHost = d
+		data.HasDomain = true
 	}
 	if data.ServerHost == "" {
 		data.ServerHost = data.ServerDNS
 	}
+	if data.DoHURL == "" {
+		data.DoHURL = netutil.WebOrigin(data.ServerHost, dohPortForDisplay(ws.dnsCfg), true) + "/dns-query"
+	}
+	data.DoTAddress = net.JoinHostPort(strings.Trim(data.ServerHost, "[]"), fmt.Sprint(dotPortForDisplay(ws.dnsCfg)))
 
 	if !status.ok() || client == nil {
 		data.ErrTitle, data.ErrNote = status.errText(t)
@@ -1188,14 +1184,14 @@ const portalPageHTML = `<!DOCTYPE html>
           <span class="copy-card-val">1.1.1.1</span>
         </button>
 
-        <button type="button" class="copy-card" data-copy="https://{{.ServerHost}}:{{.DoHPort}}/dns-query" data-copied="{{.T.CopiedDoH}}">
+        <button type="button" class="copy-card" data-copy="{{.DoHURL}}" data-copied="{{.T.CopiedDoH}}">
           <span class="copy-card-top"><span>DNS-over-HTTPS (DoH):</span><span class="copy-card-tag"><i class="ico ico-clipboard" aria-hidden="true"></i>{{.T.BtnCopy}}</span></span>
-          <span class="copy-card-val">https://{{.ServerHost}}:{{.DoHPort}}/dns-query</span>
+          <span class="copy-card-val">{{.DoHURL}}</span>
         </button>
 
-        <button type="button" class="copy-card" data-copy="{{.ServerHost}}:{{.DoTPort}}" data-copied="{{.T.CopiedDoT}}">
+        <button type="button" class="copy-card" data-copy="{{.DoTAddress}}" data-copied="{{.T.CopiedDoT}}">
           <span class="copy-card-top"><span>DNS-over-TLS (DoT):</span><span class="copy-card-tag"><i class="ico ico-clipboard" aria-hidden="true"></i>{{.T.BtnCopy}}</span></span>
-          <span class="copy-card-val">{{.ServerHost}}:{{.DoTPort}}</span>
+          <span class="copy-card-val">{{.DoTAddress}}</span>
         </button>
       </div>
     </div>
@@ -1368,4 +1364,3 @@ func dotPortForDisplay(cfg *database.DNSSettings) int {
 	}
 	return cfg.DoTPort
 }
-

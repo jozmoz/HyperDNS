@@ -52,4 +52,3 @@ func startACMERenewalLoop(m *acme.Manager, db *database.DB, renewChecks ...func(
 	}()
 	return stop
 }
-

@@ -407,4 +407,3 @@ func assertJSONErrorBody(t *testing.T, w *httptest.ResponseRecorder) string {
 	}
 	return msg
 }
-

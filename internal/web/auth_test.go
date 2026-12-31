@@ -640,4 +640,3 @@ func TestKDFGateIsBounded(t *testing.T) {
 		t.Fatalf("kdfGate has %d slots still held; a path forgot to release", len(ws.kdfGate))
 	}
 }
-

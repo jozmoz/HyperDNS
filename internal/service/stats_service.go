@@ -679,4 +679,3 @@ func (s *StatsService) ServeSSE(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
-

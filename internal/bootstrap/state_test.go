@@ -85,4 +85,3 @@ func mustWriteFixture(t *testing.T, path string, data []byte) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 }
-

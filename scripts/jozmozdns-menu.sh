@@ -43,8 +43,8 @@ get_public_ip() {
         echo "$svc_ip"
         return
     fi
-    curl -4 -s --connect-timeout 3 https://api.ipify.org 2>/dev/null || \
-    curl -4 -s --connect-timeout 3 https://ifconfig.me 2>/dev/null || \
+    curl -4 -fsS --max-time 8 --connect-timeout 3 https://api.ipify.org 2>/dev/null || \
+    curl -4 -fsS --max-time 8 --connect-timeout 3 https://ifconfig.me/ip 2>/dev/null || \
     echo "127.0.0.1"
 }
 
@@ -78,7 +78,7 @@ show_credentials() {
     local saved_user="" saved_pass="" saved_url=""
     if [ -f "$INSTALL_DIR/credentials.txt" ]; then
         saved_user=$(grep -E "^username\s*:" "$INSTALL_DIR/credentials.txt" 2>/dev/null | awk -F':' '{print $2}' | tr -d '[:space:]' || true)
-        saved_pass=$(grep -E "^password\s*:" "$INSTALL_DIR/credentials.txt" 2>/dev/null | awk -F':' '{print $2}' | tr -d '[:space:]' || true)
+        saved_pass=$(sed -nE 's/^password[[:space:]]*:[[:space:]]*//p' "$INSTALL_DIR/credentials.txt" | tail -1)
         saved_url=$(grep -E "^admin_url\s*:" "$INSTALL_DIR/credentials.txt" 2>/dev/null | sed -e 's/^admin_url\s*:\s*//' | tr -d '[:space:]' || true)
     fi
 
@@ -86,7 +86,7 @@ show_credentials() {
     journal_log=$(journalctl -u "$SERVICE_NAME" -n 250 --no-pager 2>/dev/null || true)
     
     if [ -f "$INSTALL_DIR/install.log" ]; then
-        journal_log="$journal_log"$'\n'"$(cat "$INSTALL_DIR/install.log" 2>/dev/null)"
+        journal_log="$(cat "$INSTALL_DIR/install.log" 2>/dev/null)"$'\n'"$journal_log"
     fi
 
     local dash_line
@@ -97,7 +97,7 @@ show_credentials() {
         echo -e "  ${GREEN}Dashboard URL: $saved_url${NC}"
     else
         local admin_path
-        admin_path=$(echo "$journal_log" | grep -oE "https://[^ ]+/[a-f0-9]{16}/dash/login" | tail -1 || true)
+        admin_path=$(echo "$journal_log" | grep -oE "https?://[^ /<>]+/[a-f0-9]{16}/(dash/|login)" | tail -1 || true)
         if [ -n "$admin_path" ]; then
             echo -e "  ${GREEN}Dashboard URL: $admin_path${NC}"
         else
@@ -109,7 +109,7 @@ show_credentials() {
     if [ -n "$saved_user" ] && [ -n "$saved_pass" ]; then
         echo -e "\n${BOLD}Admin Credentials:${NC}"
         echo -e "    ${BOLD}username :${NC} ${YELLOW}$saved_user${NC}"
-        echo -e "    ${BOLD}password :${NC} ${YELLOW}$saved_pass${NC}"
+        printf '    password : %s\n' "$saved_pass"
     else
         local user_line
         user_line=$(echo "$journal_log" | grep -A 2 -i "first-run credentials" | tail -2 || true)
@@ -253,8 +253,22 @@ free_port_53() {
     if [ -n "$target_ip" ] && [ "$target_ip" != "0.0.0.0" ]; then
         echo -e "  ${CYAN}Verifying and freeing DNS Port 53 for IP ${target_ip}...${NC}"
     else
-        echo -e "  ${CYAN}Freeing DNS Port 53 (disabling conflicting stub listeners & services)...${NC}"
+        echo -e "  ${CYAN}Freeing DNS Port 53 (checking for a conflicting stub listener)...${NC}"
     fi
+
+    # Leave the host resolver intact when there is no listener conflict.
+    if ! is_port_53_busy "$target_ip"; then
+        return 0
+    fi
+    local owner
+    owner=$(get_port_53_process "$target_ip")
+    case "$owner" in
+        systemd-resolve|systemd-resolved) ;;
+        *)
+            echo "Port 53 on ${target_ip:-this host} is in use by ${owner:-another process}. Choose a free bind address or release that listener first." >&2
+            return 1
+            ;;
+    esac
 
     # 1. Back up and replace /etc/resolv.conf so host resolution stays working
     if [ ! -f "${INSTALL_DIR}/.resolv-backup" ] && [ -d "${INSTALL_DIR}" ]; then
@@ -298,51 +312,9 @@ EOF
         fi
     fi
 
-    # 3. Stop traditional competing DNS services ONLY if Port 53 on target_ip is occupied
     if is_port_53_busy "$target_ip"; then
-        for d_svc in bind9 named dnsmasq unbound pdns pdns-recursor knot-resolver; do
-            if systemctl is-active --quiet "$d_svc" 2>/dev/null; then
-                echo -e "    ${YELLOW}Stopping competing DNS service: ${d_svc}...${NC}"
-                systemctl stop "$d_svc" 2>/dev/null || true
-                systemctl disable "$d_svc" 2>/dev/null || true
-            fi
-        done
-    fi
-
-    # 4. If Port 53 is still held on target_ip, terminate the specific occupying process
-    if is_port_53_busy "$target_ip"; then
-        local p53_owner
-        p53_owner=$(get_port_53_process "$target_ip")
-        echo -e "    ${YELLOW}Port 53 on ${target_ip:-system} is still held by '${p53_owner}'. Terminating listener...${NC}"
-
-        if [ "$p53_owner" = "systemd-resolve" ] || [ "$p53_owner" = "systemd-resolved" ]; then
-            systemctl stop systemd-resolved 2>/dev/null || true
-            systemctl disable systemd-resolved 2>/dev/null || true
-        fi
-
-        if command -v fuser >/dev/null 2>&1; then
-            fuser -k 53/udp >/dev/null 2>&1 || true
-            fuser -k 53/tcp >/dev/null 2>&1 || true
-        fi
-        if command -v lsof >/dev/null 2>&1; then
-            lsof -i :53 -t 2>/dev/null | xargs -r kill -9 >/dev/null 2>&1 || true
-        fi
-        sleep 1
-    fi
-
-    # 5. Guarantee /etc/resolv.conf is still valid
-    if ! grep -q "nameserver" /etc/resolv.conf 2>/dev/null; then
-        cat <<EOF > /etc/resolv.conf
-nameserver 1.1.1.1
-nameserver 8.8.8.8
-options timeout:2 attempts:2
-EOF
-    fi
-
-    if is_port_53_busy "$target_ip"; then
-        echo -e "    ${YELLOW}⚠️  Warning: Port 53 is still occupied by $(get_port_53_process "$target_ip").${NC}"
-    else
-        echo -e "    ${GREEN}✓ Port 53 successfully freed for ${target_ip:-all}!${NC}"
+        echo "Port 53 is still occupied. Check the host resolver before continuing." >&2
+        return 1
     fi
 }
 
@@ -830,13 +802,13 @@ update_JozmozDNS() {
     
     local cache_buster
     cache_buster=$(date +%s)
-    local tmp_file="/tmp/JozmozDNS_update_$$"
+    local tmp_file
+    tmp_file=$(mktemp "$INSTALL_DIR/.new-binary.XXXXXXXX") || return 1
     local updated=false
-
-    if curl -fsSL -o "$tmp_file" "https://github.com/jozmoz/HyperDNS/releases/latest/download/jozmozdns-linux" 2>/dev/null || \
-       curl -fsSL -o "$tmp_file" "${REPO_RAW_URL}/jozmozdns-linux?t=${cache_buster}" 2>/dev/null || \
-       curl -fsSL -o "$tmp_file" "${REPO_RAW_URL}/JozmozDNS-linux?t=${cache_buster}" 2>/dev/null; then
-        chmod +x "$tmp_file"
+    if curl -fsSL --max-time 180 -o "$tmp_file" "${REPO_RAW_URL}/jozmozdns-linux?t=${cache_buster}" ||
+       curl -fsSL --max-time 180 -o "$tmp_file" "${REPO_RAW_URL}/hyperdns-linux?t=${cache_buster}" ||
+       curl -fsSL --max-time 180 -o "$tmp_file" "https://github.com/jozmoz/HyperDNS/releases/latest/download/JozmozDNS-linux-amd64"; then
+        chmod 755 "$tmp_file"
         updated=true
     else
         echo -e "${YELLOW}Pre-built binary not found. Compiling latest version from GitHub source...${NC}"
@@ -862,36 +834,31 @@ update_JozmozDNS() {
         fi
     fi
 
-    if [ "$updated" = true ] && [ -s "$tmp_file" ]; then
-        echo -e "${CYAN}Stopping JozmozDNS service...${NC}"
-        systemctl stop "$SERVICE_NAME" 2>/dev/null || true
-        pkill -9 -f "${INSTALL_DIR}/jozmozdns" 2>/dev/null || true
-        pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
-
+    if [ "$updated" = true ] && [ -s "$tmp_file" ] &&
+       [ "$(head -c 4 "$tmp_file")" = $'\x7fELF' ] && "$tmp_file" -version >/dev/null; then
+        # Atomic replacement leaves the running process on its existing inode
+        # until the new executable and menu are in place.
         echo -e "${CYAN}Replacing binary at ${BIN_PATH}...${NC}"
-        cp "$tmp_file" "$BIN_PATH"
-        chmod +x "$BIN_PATH"
-        rm -f "$tmp_file"
+        chmod 755 "$tmp_file" && mv -fT "$tmp_file" "$INSTALL_DIR/jozmozdns" || return 1
+        BIN_PATH="$INSTALL_DIR/jozmozdns"
+        ln -sfnT "$BIN_PATH" "$INSTALL_DIR/JozmozDNS" || return 1
 
-        if [ "$BIN_PATH" != "/opt/JozmozDNS/jozmozdns" ] && [ -d "/opt/JozmozDNS" ]; then
-            cp "$BIN_PATH" "/opt/JozmozDNS/jozmozdns" 2>/dev/null || true
-            chmod +x "/opt/JozmozDNS/jozmozdns" 2>/dev/null || true
+        local menu_tmp
+        menu_tmp=$(mktemp /usr/local/bin/.jozmozdns.XXXXXXXX) || return 1
+        if curl -fsSL --max-time 60 -o "$menu_tmp" "$REPO_RAW_URL/scripts/jozmozdns-menu.sh" &&
+           test -s "$menu_tmp" && bash -n "$menu_tmp"; then
+            chmod 755 "$menu_tmp" && mv -fT "$menu_tmp" /usr/local/bin/jozmozdns
+        else
+            rm -f "$menu_tmp"
+            echo "Menu update failed. Keeping the installed menu." >&2
         fi
-        ln -sf "$BIN_PATH" "/opt/JozmozDNS/JozmozDNS" 2>/dev/null || true
-
-        # Also update the menu script itself
-        echo -e "${CYAN}Updating management menu script...${NC}"
-        curl -fsSL -o /usr/local/bin/jozmozdns "${REPO_RAW_URL}/scripts/jozmozdns-menu.sh?t=${cache_buster}" 2>/dev/null || \
-        curl -fsSL -o /usr/local/bin/jozmozdns "${REPO_RAW_URL}/scripts/JozmozDNS-menu.sh?t=${cache_buster}" 2>/dev/null || true
-        chmod +x /usr/local/bin/jozmozdns 2>/dev/null || true
         ln -sf /usr/local/bin/jozmozdns /usr/local/bin/jdns 2>/dev/null || true
         ln -sf /usr/local/bin/jozmozdns /usr/local/bin/jmdns 2>/dev/null || true
         ln -sf /usr/local/bin/jozmozdns /usr/local/bin/JozmozDNS 2>/dev/null || true
 
         echo -e "${CYAN}Restarting JozmozDNS service...${NC}"
-        free_port_53
-        systemctl restart "$SERVICE_NAME" 2>/dev/null || systemctl start "$SERVICE_NAME" 2>/dev/null || true
-        echo -e "\n${GREEN}${BOLD}✓ JozmozDNS and Management Menu updated to the latest version successfully!${NC}"
+        systemctl restart "$SERVICE_NAME" || return 1
+        echo -e "\n${GREEN}${BOLD}✓ JozmozDNS restarted with the updated binary.${NC}"
     else
         echo -e "\n${RED}Failed to build or update binary from GitHub.${NC}"
         rm -f "$tmp_file"
@@ -916,7 +883,7 @@ run_diagnostics() {
     local cur_ip
     cur_ip=$(get_public_ip)
     echo "Testing DNS, DoT, DoH and SNI Proxy ports on ${cur_ip}..."
-    for port in 53 853 8443 80 443; do
+    for port in 53 853 9443 80 443; do
         if is_port_busy "$port" "$cur_ip"; then
             echo -e "  Port ${port}: ${GREEN}OPEN & LISTENING${NC}"
         else
@@ -1101,6 +1068,33 @@ uninstall_JozmozDNS() {
     fi
 }
 
+write_telegram_env() {
+    local key="$1" file="$2" base="" saved=""
+    if [ -r "$INSTALL_DIR/credentials.txt" ]; then
+        saved=$(sed -nE 's/^admin_url:[[:space:]]*(https?:\/\/[^ /]+\/[0-9a-f]{16})\/(dash\/|login).*$/\1\/api\/v2/p' "$INSTALL_DIR/credentials.txt" | tail -1)
+    fi
+    if [ -r "$file" ]; then
+        base=$(sed -nE 's/^(HYPERDNS|JozmozDNS)_API_BASE=(.*)$/\2/p' "$file" | tail -1)
+    fi
+    if [[ ! "$base" =~ /[0-9a-f]{16}/api/v2/?$ ]]; then
+        base="$saved"
+    fi
+    local input
+    read -rp "Panel API base (including the admin path, ending in /api/v2) [$base]: " input
+    base="${input:-$base}"
+    if [[ ! "$base" =~ ^https?://[^/@[:space:]]+/[0-9a-f]{16}/api/v2/?$ ]] || [[ ! "$key" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+        echo "Invalid API URL or key." >&2
+        return 1
+    fi
+    local staged
+    staged=$(mktemp "$file.XXXXXXXX") || return 1
+    if [ -f "$file" ]; then
+        sed -E '/^(HYPERDNS|JozmozDNS)_API_(BASE|KEY)=/d' "$file" > "$staged" || return 1
+    fi
+    printf '\nHYPERDNS_API_BASE=%s\nHYPERDNS_API_KEY=%s\n' "$base" "$key" >> "$staged" &&
+        mv -fT "$staged" "$file"
+}
+
 manage_telegram_bot() {
     echo -e "\n${BOLD}${CYAN}=== JozmozDNS Telegram Bot Management ===${NC}"
     local bot_service="JozmozDNS-bot"
@@ -1150,14 +1144,8 @@ manage_telegram_bot() {
             if [ ! -f "$bot_env" ]; then
                 echo -e "\n${YELLOW}Please enter your JozmozDNS REST API Key:${NC}"
                 echo -e "(You can find it in the Dashboard → Settings → API Key)"
-                read -rp "API Key: " input_api_key
-                cat > "$bot_env" <<ENVEOF
-# JozmozDNS Telegram Bot Environment
-# The bot reads all other settings (Token, Admin IDs, etc.) from the panel database.
-JozmozDNS_API_BASE=http://127.0.0.1:8080/api/v2
-JozmozDNS_API_KEY=${input_api_key}
-ENVEOF
-                chmod 600 "$bot_env"
+                read -rsp "API Key: " input_api_key
+                write_telegram_env "$input_api_key" "$bot_env" || return 1
                 echo -e "${GREEN}✓ Environment file created at $bot_env${NC}"
             fi
 
@@ -1207,13 +1195,9 @@ SVCEOF
             ;;
         6)
             echo -e "\n${YELLOW}Enter the new JozmozDNS API Key:${NC}"
-            read -rp "API Key: " new_key
+            read -rsp "API Key: " new_key
             if [ -n "$new_key" ]; then
-                cat > "$bot_env" <<ENVEOF
-JozmozDNS_API_BASE=http://127.0.0.1:8080/api/v2
-JozmozDNS_API_KEY=${new_key}
-ENVEOF
-                chmod 600 "$bot_env"
+                write_telegram_env "$new_key" "$bot_env" || return 1
                 systemctl restart "$bot_service" 2>/dev/null || true
                 echo -e "${GREEN}✓ API Key updated and bot restarted!${NC}"
             fi
@@ -1237,8 +1221,8 @@ change_dns_server_ip() {
 
     # 1. External Public WAN IPv4
     local wan_ip
-    wan_ip=$(curl -4 -s --connect-timeout 3 https://api.ipify.org 2>/dev/null || \
-             curl -4 -s --connect-timeout 3 https://ifconfig.me 2>/dev/null || true)
+    wan_ip=$(curl -4 -fsS --max-time 8 --connect-timeout 3 https://api.ipify.org 2>/dev/null || \
+             curl -4 -fsS --max-time 8 --connect-timeout 3 https://ifconfig.me/ip 2>/dev/null || true)
     wan_ip=$(echo "$wan_ip" | tr -d '[:space:]')
     if [[ "$wan_ip" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] && [ "$wan_ip" != "127.0.0.1" ]; then
         detected_ips+=("$wan_ip")
@@ -1350,39 +1334,45 @@ change_dns_server_ip() {
 }
 
 change_admin_password() {
-    echo -e "\n${BOLD}${CYAN}=== JozmozDNS Admin Password Management ===${NC}"
-    echo -e "You can set a new custom password for the Web Dashboard.\n"
-    read -rp "Enter new Admin Password (or press Enter to generate random): " new_pass
-    new_pass=$(echo "$new_pass" | tr -d '[:space:]')
+    local new_pass generated=false running=false result=0 tmp
+    [ -x "$BIN_PATH" ] || { echo "Daemon binary not found." >&2; return 1; }
+    IFS= read -rs -p "Enter new admin password (Enter to generate one): " new_pass || return 1
+    printf '\n'
     if [ -z "$new_pass" ]; then
-        new_pass=$(openssl rand -hex 12 2>/dev/null || date +%s%N | sha256sum | head -c 24)
-        echo -e "Generated random password: ${YELLOW}${new_pass}${NC}"
+        new_pass=$(openssl rand -hex 16) || return 1
+        generated=true
     fi
 
-    echo -e "\n${CYAN}Updating admin password in database...${NC}"
-    systemctl stop "$SERVICE_NAME" 2>/dev/null || true
-    if [ -f "$BIN_PATH" ]; then
-        timeout 5 "$BIN_PATH" -password "$new_pass" < /dev/null >/dev/null 2>&1 || true
+    if systemctl is-active --quiet "$SERVICE_NAME"; then
+        running=true
+        systemctl stop "$SERVICE_NAME" || return 1
     fi
-    systemctl restart "$SERVICE_NAME" || systemctl start "$SERVICE_NAME"
-
-    # Update credentials.txt
-    if [ -f "$INSTALL_DIR/credentials.txt" ]; then
-        if grep -q "^password\s*:" "$INSTALL_DIR/credentials.txt"; then
-            sed -i -E "s/^password\s*:.*/password: ${new_pass}/" "$INSTALL_DIR/credentials.txt"
-        else
-            echo "password: ${new_pass}" >> "$INSTALL_DIR/credentials.txt"
+    printf '%s\n' "$new_pass" | timeout 20 "$BIN_PATH" -db "$INSTALL_DIR/data.db" \
+        -key "$INSTALL_DIR/master.key" -password-stdin || result=$?
+    if [ "$result" -eq 0 ]; then
+        if [ "$generated" = true ]; then
+            printf 'Generated admin password: %s\n' "$new_pass"
+        fi
+        # Preserve the operator's choice to remove the credentials file.
+        if [ -f "$INSTALL_DIR/credentials.txt" ] && [ ! -L "$INSTALL_DIR/credentials.txt" ]; then
+            if tmp=$(mktemp "$INSTALL_DIR/.credentials.XXXXXXXX") &&
+               awk '!/^password[[:space:]]*:/' "$INSTALL_DIR/credentials.txt" > "$tmp" &&
+               printf 'password: %s\n' "$new_pass" >> "$tmp" &&
+               mv -fT "$tmp" "$INSTALL_DIR/credentials.txt"; then
+                echo "Saved credentials updated."
+            else
+                [ -z "$tmp" ] || rm -f -- "$tmp"
+                echo "Password changed, but credentials.txt could not be updated." >&2
+            fi
         fi
     else
-        cat <<CREDEOF > "$INSTALL_DIR/credentials.txt"
-username: admin
-password: ${new_pass}
-CREDEOF
-        chmod 600 "$INSTALL_DIR/credentials.txt"
+        echo "Password update failed. Check the daemon version and password requirements." >&2
     fi
-
-    echo -e "\n${GREEN}${BOLD}✓ Admin password successfully updated to: ${YELLOW}${new_pass}${NC}\n"
+    if [ "$running" = true ]; then
+        systemctl start "$SERVICE_NAME" || return 1
+    fi
     read -rp "Press Enter to continue..."
+    return "$result"
 }
 
 main_menu() {
@@ -1416,7 +1406,6 @@ main_menu() {
                 ;;
             2)
                 echo -e "\n${CYAN}Restarting JozmozDNS...${NC}"
-                free_port_53
                 systemctl restart "$SERVICE_NAME"
                 sleep 2
                 if ! systemctl is-active --quiet "$SERVICE_NAME"; then

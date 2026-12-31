@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regression test: installer drop-ins stay readable under a restrictive umask.
 
-The online and offline installers write /etc/systemd/resolved.conf.d/hyperdns.conf
+The online and offline installers write /etc/systemd/resolved.conf.d/JozmozDNS.conf
 via a shell redirect. The drop-in is consumed by systemd-resolved, which runs as
 its own unprivileged user — not root — so a file created under umask 077 is
 unreadable by it, silently ignored, and the 127.0.0.53:53 stub listener stays
@@ -13,6 +13,7 @@ umask 077. systemctl/curl/journalctl are stubbed; nothing is installed on the
 host, no network is reached, no daemon is started.
 """
 import argparse
+import hashlib
 import io
 import os
 from pathlib import Path
@@ -29,7 +30,7 @@ DOMAIN = 'installer-umask.invalid'
 ADMIN_PATH = '0123456789abcdef'
 
 DROPIN_DIR = Path('/etc/systemd/resolved.conf.d')
-DROPIN = DROPIN_DIR / 'hyperdns.conf'
+DROPIN = DROPIN_DIR / 'JozmozDNS.conf'
 
 
 def require_container():
@@ -43,19 +44,19 @@ def stub(command, args):
     require_container()
     if command == 'systemctl':
         # systemd-resolved reports active so the port-53 step actually runs;
-        # hyperdns is never started by this test.
+        # JozmozDNS is never started by this test.
         if args == ['is-active', '--quiet', 'systemd-resolved']:
             return 0
-        if args == ['is-active', '--quiet', 'hyperdns']:
+        if args == ['is-active', '--quiet', 'JozmozDNS']:
             return 3
         if args in (['restart', 'systemd-resolved'],
-                    ['daemon-reload'], ['enable', 'hyperdns'],
-                    ['restart', 'hyperdns'], ['stop', 'hyperdns']):
+                    ['daemon-reload'], ['enable', 'JozmozDNS'],
+                    ['restart', 'JozmozDNS'], ['stop', 'JozmozDNS']):
             return 0
-        if args == ['show', 'hyperdns', '--property=LoadState', '--value']:
+        if args == ['show', 'JozmozDNS', '--property=LoadState', '--value']:
             print('loaded')
             return 0
-        if args == ['show', 'hyperdns', '--property=ActiveState', '--value']:
+        if args == ['show', 'JozmozDNS', '--property=ActiveState', '--value']:
             print('inactive')
             return 0
     elif command == 'curl':
@@ -66,21 +67,12 @@ def stub(command, args):
         if len(urls) == 1 and '-o' in args:
             url = urls[0]
             out = args[args.index('-o') + 1]
-            if '/hyperdns-linux-amd64' in url:
-                shutil.copyfile(FIXTURE / 'hyperdns', out)
+            name = url.rsplit('/', 1)[-1]
+            if name in ('JozmozDNS-offline-bundle.tar.gz', 'checksums.txt'):
+                shutil.copyfile(FIXTURE / name, out)
                 return 0
-            if url.endswith('/config.example.json'):
-                shutil.copyfile(FIXTURE / 'config.example.json', out)
-                return 0
-            if url.endswith('/scripts/restore.sh'):
-                shutil.copyfile(FIXTURE / 'scripts' / 'restore.sh', out)
-                return 0
-            if url.endswith('/version.json'):
-                shutil.copyfile(FIXTURE / 'offline-bundle' / 'version.json', out)
-                return 0
-            if url == 'https://api.ipify.org':
-                print('192.0.2.10')
-                return 0
+        if urls == ['https://api.ipify.org']:
+            print('192.0.2.10')
         return 0
     elif command == 'journalctl':
         print('-- cursor: umask-cursor')
@@ -103,9 +95,15 @@ def inside():
         script.write_text(f'#!/bin/sh\nexec /usr/bin/python3 {FIXTURE}/test_installer_umask.py --stub {command} "$@"\n')
         script.chmod(0o755)
     env = dict(os.environ, PATH=f'{stubs}:/usr/bin:/bin', TERM='dumb',
-               HYPERDNS_REF=REF, HYPERDNS_DOMAIN=DOMAIN,
-               HYPERDNS_EMAIL='umask@example.invalid')
+               HYPERDNS_REF=REF, JOZMOZDNS_DOMAIN=DOMAIN,
+               JOZMOZDNS_EMAIL='umask@example.invalid')
 
+    bundle = FIXTURE / 'JozmozDNS-offline-bundle.tar.gz'
+    with tarfile.open(bundle, 'w:gz') as archive:
+        archive.add(FIXTURE / 'JozmozDNS', arcname='JozmozDNS')
+        archive.add(FIXTURE / 'config.example.json', arcname='config.example.json')
+        archive.add(FIXTURE / 'scripts/install-offline.sh', arcname='install.sh')
+    (FIXTURE / 'checksums.txt').write_text(hashlib.sha256(bundle.read_bytes()).hexdigest() + '  ' + bundle.name + '\n')
     failures = []
     # The archive preserves paths (scripts/install.sh), so the staged copies live
     # one level under the fixture, not in it.
@@ -116,6 +114,9 @@ def inside():
         if not path.exists():
             failures.append(f'{name}: {script} was not staged into the container')
             continue
+        if name != 'online':
+            shutil.copyfile(FIXTURE / 'JozmozDNS', path.parent / 'JozmozDNS')
+            shutil.copyfile(FIXTURE / 'config.example.json', path.parent / 'config.example.json')
         result = subprocess.run(['bash', str(path)], cwd=path.parent, env=env,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, timeout=90)
@@ -134,6 +135,9 @@ def inside():
             failures.append(f'{name}: drop-in dir mode {dir_mode:04o} is not readable/traversable by other')
         if b'DNSStubListener=no' not in DROPIN.read_bytes():
             failures.append(f'{name}: drop-in content is wrong')
+        if name != 'bundle':
+            DROPIN.unlink()
+            Path('/opt/JozmozDNS').rename('/opt/fixture-' + name)
 
     if failures:
         for f in failures:
@@ -160,10 +164,10 @@ def main():
     (repo / 'build').mkdir(exist_ok=True)
     # The fixture binary is cross-built on the Windows host (WSL has no Go) and
     # staged by relative path; the script finds it next to the repo layout.
-    binary = repo / 'build' / 'hyperdns-umask-fixture'
+    binary = repo / 'build' / 'JozmozDNS-umask-fixture'
     if not binary.exists():
         raise SystemExit(f'Build the fixture first: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 '
-                         f'go build -trimpath -o {binary} ./cmd/hyperdns')
+                         f'go build -trimpath -o {binary} ./cmd/jozmozdns')
     assert binary.read_bytes()[:4] == b'\x7fELF', 'fixture is not a Linux ELF'
 
     payload = io.BytesIO()
@@ -177,7 +181,7 @@ def main():
                    repo / 'config.example.json',
                    repo / 'offline-bundle' / 'version.json',
                    Path(__file__).resolve()]
-        extra = {binary: 'hyperdns'}
+        extra = {binary: 'JozmozDNS'}
         for source in members:
             if not Path(source).exists():
                 continue
@@ -196,7 +200,7 @@ def main():
             info.mode = 0o755
             archive.addfile(info, io.BytesIO(raw))
 
-    name = 'hyperdns-umask-' + uuid.uuid4().hex[:12]
+    name = 'JozmozDNS-umask-' + uuid.uuid4().hex[:12]
     command = docker + ['run', '--rm', '--pull=never', '--network=none',
                         '--cap-drop=ALL', '--cap-add=CHOWN',
                         '--security-opt=no-new-privileges', '--pids-limit=128',

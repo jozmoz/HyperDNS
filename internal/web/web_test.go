@@ -210,4 +210,3 @@ func TestWebServer_AutoRegisterIP(t *testing.T) {
 		t.Errorf("expected sub page to display server public IP '95.179.140.241' instead of 127.0.0.1")
 	}
 }
-

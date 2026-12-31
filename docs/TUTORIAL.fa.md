@@ -54,7 +54,7 @@
    | **۸۰** | TCP | پراکسی SNI برای HTTP + لیسنر چالش ACME |
    | **۴۴۳** | TCP | پراکسی SNI برای HTTPS (ترافیک واقعی بازی) |
    | **۸۵۳** | TCP | DNS-over-TLS («Private DNS» اندروید، iOS) |
-   | **۸۴۴۳** | TCP | DNS-over-HTTPS |
+   | **۹۴۴۳** | TCP | DNS-over-HTTPS |
    | **۸۰۸۰** | TCP | داشبورد مدیریت |
 
    اگر ارائه‌دهندهٔ شما فایروال ابری جداگانه دارد (Hetzner / OVH / Vultr)، آن پورت‌ها را **آنجاهم** باز کنید — فایروال خود سرور کافی نیست.
@@ -66,53 +66,27 @@
 
 ## ۱. نصب هایپردی‌ان‌اس
 
-### ۱-آ. نصب آنلاین با یک خط
+### ۱-آ. نصب آنلاین
 
-<div dir="ltr">
+دامنه و ایمیل نمونه را عوض کنید و پیش از اجرا محتوای نصاب را بررسی کنید.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IzumiRain/JozmozDNS/v2.2.0-beta.1/scripts/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.sh -o install.sh
+sudo env JOZMOZDNS_DOMAIN=dns.example.com JOZMOZDNS_EMAIL=you@example.com bash install.sh
 ```
 
-نصاب در صورت وجود ترمینال تعاملی است. برای کاملاً اسکریپتی‌کردن:
+### ۱-ب. نصب از بسته
+
+فایل `JozmozDNS-offline-bundle.tar.gz` را از یک [انتشار](https://github.com/jozmoz/HyperDNS/releases) دارای بسته یا از خروجی ساخت محلی تهیه کنید. مقدار SHA-256 آن را پیش از استخراج بررسی کنید.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IzumiRain/JozmozDNS/v2.2.0-beta.1/scripts/install.sh \
-  -o install.sh
-
-# ضروری: دامنهٔ پنل، و یک ایمیل برای مرجع گواهی
-JozmozDNS_DOMAIN=dns.example.com \
-JozmozDNS_EMAIL=you@example.com \
-sudo bash install.sh
-```
-
-</div>
-
-### ۱-ب. نصاب چه می‌کند (و از چه چیزی سر باز می‌زند)
-
-- باینری نسخهٔ پین‌شده را دانلود، تأیید و در `/opt/JozmozDNS/` نصب می‌کند و سرویس systemd به نام `JozmozDNS` را ثبت می‌کند.
-- **یک رمز عبور تصادفی** و **یک مسیر مدیریت ۱۶ نویسه‌ای تصادفی** تولید کرده و هر دو را **دقیقاً یک بار** چاپ می‌کند. همین حالا آن‌ها را در یک مدیریت رمزعبور کپی کنید — رمز عبور هرگز ذخیره نمی‌شود و قابل بازیابی نیست، فقط قابل تغییر.
-- گواهی Let's Encrypt برای دامنهٔ پنل را **خودش**، روی لیسنر پورت ۸۰ خودش صادر می‌کند. نه certbot، نه acme.sh، نه توقف سرویس. اگر صدور ناموفق باشد، دلیل را چاپ کرده و خارج می‌شود — هرگز روی یک نصب خراب پیام موفقیت نمی‌دهد.
-- **هیچ‌وقت درجا ارتقا نمی‌دهد.** اگر نصب قبلی پیدا کند، آن را در `/root/JozmozDNS-preinstall-<date>.tar.gz` آرشیو می‌کند (با چاپ sha256 آن — تنها کپی از داده‌های قدیمی) و بعد کامل جایگزین می‌کند: کانفیگ تازه، اعتبارنامهٔ تازه، گواهی تازه. در حالت تعاملی باید کلمهٔ `FRESH` تایپ شود تا پاک‌سازی تأیید گردد؛ و در حالت `curl | bash` به‌جز با `JozmozDNS_FRESH=1` اصلاً قبول نمی‌کند.
-- `systemd-resolved` را کنار می‌گذارد (چون روی 127.0.0.53:53 می‌نشیند و پورت ۵۳ را می‌گیرد) با یک فایل drop-in در `/etc/systemd/resolved.conf.d/JozmozDNS.conf` و دسترسی‌های ایمن (دایرکتوری `755`، فایل `644`).
-
-> **از JozmozDNS 1.x می‌آیید؟** اول `bash migrate-from-v1.sh` (از باندل آفلاین) را اجرا کنید، بعد نصب کنید.
-
-### ۱-پ. نصب آفلاین (بدون هیچ اینترنت خروجی)
-
-باندل آفلاین را از صفحهٔ ریلیز بگیرید — باینری، نصاب، اسکریپت انتقال و تمام فایل‌ها را در خود دارد و با sha256 خودش را راستی‌آزمایی می‌کند. روی سرور کپی کنید و:
-
-<div dir="ltr">
-
-```bash
-tar xzf JozmozDNS-v2.2.0-beta-linux-amd64-offline.tar.gz
+mkdir -p JozmozDNS-offline
+tar xzf JozmozDNS-offline-bundle.tar.gz -C JozmozDNS-offline
 cd JozmozDNS-offline
-JozmozDNS_DOMAIN=dns.example.com JozmozDNS_EMAIL=you@example.com sudo bash install.sh
+sudo env JOZMOZDNS_DOMAIN=dns.example.com JOZMOZDNS_EMAIL=you@example.com bash install.sh
 ```
 
-</div>
-
-اسکریپت `verify_bundle.py` داخل باندل، چک‌سام همهٔ فایل‌ها را پیش از اعتماد دوباره بررسی می‌کند.
+نصاب بسته فایل اجرایی محلی را نصب می‌کند. صدور گواهی Let’s Encrypt به اینترنت و دسترسی ورودی روی پورت ۸۰ نیاز دارد. اگر سرور نصب قبلی دارد، پیش از تأیید `FRESH` نسخهٔ پشتیبان بگیرید. این گزینه نصب موجود را بایگانی و جایگزین می‌کند.
 
 ### ۱-ت. بررسی روشن‌بودن سرویس
 
@@ -136,7 +110,7 @@ jmdns status
 <div dir="ltr">
 
 ```text
-https://<panel-domain>/<admin-path>/login
+https://<panel-domain>:<panel-port>/<admin-path>/login
 ```
 
 </div>
@@ -177,7 +151,7 @@ https://<panel-domain>/<admin-path>/login
 
 ۱. در پنل DNS دامنهٔ خود یک **رکورد A** برای هاست‌نیم پنل بسازید، مثلاً `dns.example.com. A <server-IP>` با TTL برابر ۳۰۰.
 ۲. در داشبورد: **Settings → SSL / TLS Manager for DoH, DoT (Android Private DNS)**. دامنه و ایمیل ACME را تنظیم کنید و auto-cert را فعال کنید.
-۳. دیمن گواهی را خودش روی پورت ۸۰ صادر می‌کند و به‌صورت Hot-Swap در همهٔ لیسنرهای زنده جایگزین می‌کند — DNS-over-TLS روی ۸۵۳، DNS-over-HTTPS روی ۸۴۴۳، پنل مدیریت و پورتال مشترکین — بدون ری‌استارت و بدون قطعی. تمدید روزانه و خودکار است.
+۳. دیمن گواهی را خودش روی پورت ۸۰ صادر می‌کند و به‌صورت Hot-Swap در همهٔ لیسنرهای زنده جایگزین می‌کند — DNS-over-TLS روی ۸۵۳، DNS-over-HTTPS روی ۹۴۴۳، پنل مدیریت و پورتال مشترکین — بدون ری‌استارت و بدون قطعی. تمدید روزانه و خودکار است.
 
 اگر صدور گواهی ناموفق بود، به این ترتیب بررسی کنید: رکورد A منتشر شده (`dig dns.example.com` از یک ماشین دیگر آی‌پی سرور شما را بدهد)، پورت ۸۰ تا انتها (شامل فایروال ابری ارائه‌دهنده) باز است، و هیچ سرویس دیگری روی پورت ۸۰ نیست.
 
@@ -375,7 +349,7 @@ kdig -d @dns.example.com +853 api.steampowered.com
 <div dir="ltr">
 
 ```bash
-curl -X POST "https://dns.example.com/<admin-path>/api/v2/clients" \
+curl -X POST "https://dns.example.com:<panel-port>/<admin-path>/api/v2/clients" \
   -H "Authorization: Bearer $JozmozDNS_KEY" \
   -H "Content-Type: application/json" \
   -d '{"display_name": "Reza (PS5 & Phone)", "traffic_limit_gb": 100}'
@@ -385,7 +359,7 @@ curl -X POST "https://dns.example.com/<admin-path>/api/v2/clients" \
 import requests
 
 r = requests.post(
-    "https://dns.example.com/<admin-path>/api/v2/clients",
+    "https://dns.example.com:<panel-port>/<admin-path>/api/v2/clients",
     headers={"Authorization": f"Bearer {API_KEY}"},
     json={"display_name": "Reza (PS5 & Phone)", "traffic_limit_gb": 100},
 )
@@ -463,7 +437,7 @@ sha256sum JozmozDNS-backup-*.tar.gz
 | :--- | :--- |
 | **نصاب می‌گوید صدور گواهی پنل ناموفق بود** | رکورد A باید از *بیرون* به این سرور حل شود؛ پورت ۸۰ تا انتها باز باشد (شامل فایروال ابری ارائه‌دهنده)؛ هیچ سرویس دیگری روی ۸۰ نباشد. نصاب دلیل را می‌گوید. |
 | **مسیر ادمین را گم کردم** | `jmdns status`، یا `journalctl -u JozmozDNS | head` — در هر استارت دوباره چاپ می‌شود. |
-| **رمز عبور ادمین را گم کردم** | قابل بازیابی نیست، فقط قابل تغییر — نصاب را با `JozmozDNS_FRESH=1` اجرا کنید (اول نصب قدیمی را آرشیو می‌کند)، یا باینری را با یک کانفیگ تازه استارت کنید. |
+| **رمز عبور ادمین را گم کردم** | با دسترسی مدیر سرور، سرویس را متوقف کنید، رمز جدید را از ورودی استاندارد به `/opt/JozmozDNS/JozmozDNS -password-stdin` بدهید و سرویس را دوباره راه‌اندازی کنید. نصب مجدد لازم نیست. |
 | **مشترک می‌گوید «هیچی کار نمی‌کنه»** | آیا آی‌پی‌اش را ثبت کرده؟ لینکش `/sub/<token>` است؛ رمز جداگانه است. در **Clients** آی‌پی متصل فعلی‌اش را بررسی کنید، و از او بخواهید روی شبکه‌ای که دارد دوباره ثبت کند. |
 | **کوئری‌ها جواب می‌دهند ولی بازی هنوز لگ دارد** | در **Live Stream** دامنه‌های آن بازی را ببینید: `PROXY` (از پراکسی SNI می‌گذرد) یا `DIRECT`؟ جواب `DIRECT` یعنی پریست آن بازی خاموش است. |
 | **دانلودها روی ۰ بایت بر ثانیه گیر کرده‌اند ولی صفحهٔ استور باز می‌شود** | همان یک کاربردی است که `enable_downloads` برایش وجود دارد — خط کاربر اصلاً به CDN نمی‌رسد. روشنش کنید، یا فقط CDN مشخص را به **Custom Proxied** اضافه کنید. |

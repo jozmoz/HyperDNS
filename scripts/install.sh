@@ -5,7 +5,7 @@
 # GitHub: https://github.com/jozmoz/HyperDNS
 #
 # Quick 1-Line Installation Command:
-#   bash <(curl -Ls https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.sh)
 # ==============================================================================
 
 set +e
@@ -34,6 +34,27 @@ if [ "$ARCH" != "x86_64" ] && [ "$ARCH" != "amd64" ]; then
     echo -e "${RED}[ERROR] Currently pre-built JozmozDNS supports x86_64 (amd64) architecture.${NC}"
     echo -e "Detected architecture: $ARCH"
     exit 1
+fi
+
+# A release tag pins the Linux archive and its checksum to the same build.
+# The bundle already includes the config, recovery scripts and version file.
+REF="${JOZMOZDNS_REF:-${HYPERDNS_REF:-}}"
+if [ -n "$REF" ]; then
+    [[ "$REF" =~ ^v[0-9][a-zA-Z0-9._-]*$ ]] || { echo "Invalid release tag" >&2; exit 1; }
+    bundle_dir=$(mktemp -d) || exit 1
+    trap 'rm -rf -- "$bundle_dir"' EXIT
+    (
+        set -e
+        cd "$bundle_dir"
+        base="https://github.com/jozmoz/HyperDNS/releases/download/$REF"
+        archive=JozmozDNS-offline-bundle.tar.gz
+        curl -fsSL --max-time 180 -o "$archive" "$base/$archive"
+        curl -fsSL --max-time 30 -o checksums.txt "$base/checksums.txt"
+        awk -v name="$archive" '$2 == name { print $1 "  " name }' checksums.txt | sha256sum -c -
+        tar xzf "$archive"
+        bash ./install.sh
+    )
+    exit $?
 fi
 
 # Banner
@@ -171,8 +192,22 @@ free_port_53() {
     if [ -n "$target_ip" ] && [ "$target_ip" != "0.0.0.0" ]; then
         echo -e "  ${CYAN}Verifying and freeing DNS Port 53 for IP ${target_ip}...${NC}"
     else
-        echo -e "  ${CYAN}Freeing DNS Port 53 (disabling conflicting stub listeners & services)...${NC}"
+        echo -e "  ${CYAN}Freeing DNS Port 53 (checking for a conflicting stub listener)...${NC}"
     fi
+
+    # Leave the host resolver intact when there is no listener conflict.
+    if ! is_port_53_busy "$target_ip"; then
+        return 0
+    fi
+    local owner
+    owner=$(get_port_53_process "$target_ip")
+    case "$owner" in
+        systemd-resolve|systemd-resolved) ;;
+        *)
+            echo "Port 53 on ${target_ip:-this host} is in use by ${owner:-another process}. Choose a free bind address or release that listener first." >&2
+            return 1
+            ;;
+    esac
 
     # 1. Back up and replace /etc/resolv.conf so host resolution stays working
     if [ ! -f "${INSTALL_DIR}/.resolv-backup" ] && [ -d "${INSTALL_DIR}" ]; then
@@ -216,51 +251,9 @@ EOF
         fi
     fi
 
-    # 3. Stop traditional competing DNS services ONLY if Port 53 on target_ip is occupied
     if is_port_53_busy "$target_ip"; then
-        for d_svc in bind9 named dnsmasq unbound pdns pdns-recursor knot-resolver; do
-            if systemctl is-active --quiet "$d_svc" 2>/dev/null; then
-                echo -e "    ${YELLOW}Stopping competing DNS service: ${d_svc}...${NC}"
-                systemctl stop "$d_svc" 2>/dev/null || true
-                systemctl disable "$d_svc" 2>/dev/null || true
-            fi
-        done
-    fi
-
-    # 4. If Port 53 is still held on target_ip, terminate the specific occupying process
-    if is_port_53_busy "$target_ip"; then
-        local p53_owner
-        p53_owner=$(get_port_53_process "$target_ip")
-        echo -e "    ${YELLOW}Port 53 on ${target_ip:-system} is still held by '${p53_owner}'. Terminating listener...${NC}"
-
-        if [ "$p53_owner" = "systemd-resolve" ] || [ "$p53_owner" = "systemd-resolved" ]; then
-            systemctl stop systemd-resolved 2>/dev/null || true
-            systemctl disable systemd-resolved 2>/dev/null || true
-        fi
-
-        if command -v fuser >/dev/null 2>&1; then
-            fuser -k 53/udp >/dev/null 2>&1 || true
-            fuser -k 53/tcp >/dev/null 2>&1 || true
-        fi
-        if command -v lsof >/dev/null 2>&1; then
-            lsof -i :53 -t 2>/dev/null | xargs -r kill -9 >/dev/null 2>&1 || true
-        fi
-        sleep 1
-    fi
-
-    # 5. Guarantee /etc/resolv.conf is still valid
-    if ! grep -q "nameserver" /etc/resolv.conf 2>/dev/null; then
-        cat <<EOF > /etc/resolv.conf
-nameserver 1.1.1.1
-nameserver 8.8.8.8
-options timeout:2 attempts:2
-EOF
-    fi
-
-    if is_port_53_busy "$target_ip"; then
-        echo -e "    ${YELLOW}⚠️  Warning: Port 53 is still occupied by $(get_port_53_process "$target_ip").${NC}"
-    else
-        echo -e "    ${GREEN}✓ Port 53 successfully freed for ${target_ip:-all}!${NC}"
+        echo "Port 53 is still occupied. Check the host resolver before continuing." >&2
+        return 1
     fi
 }
 
@@ -594,8 +587,8 @@ declare -a DETECTED_IPS=()
 declare -a IP_LABELS=()
 
 # 1. External Public WAN IPv4
-WAN_IP=$(curl -4 -s --connect-timeout 4 https://api.ipify.org 2>/dev/null || \
-         curl -4 -s --connect-timeout 4 https://ifconfig.me 2>/dev/null || true)
+WAN_IP=$(curl -4 -fsS --max-time 8 --connect-timeout 4 https://api.ipify.org 2>/dev/null || \
+         curl -4 -fsS --max-time 8 --connect-timeout 4 https://ifconfig.me/ip 2>/dev/null || true)
 WAN_IP=$(echo "$WAN_IP" | tr -d '[:space:]')
 if [[ "$WAN_IP" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] && [ "$WAN_IP" != "127.0.0.1" ]; then
     DETECTED_IPS+=("$WAN_IP")
@@ -711,19 +704,27 @@ echo -e "${YELLOW}${BOLD}  ⚡ JozmozDNS Domain & SSL Configuration${NC}"
 echo -e "  Configured Server IP: ${GREEN}${PUBLIC_IP}${NC}"
 echo -e "${YELLOW}──────────────────────────────────────────────────────────${NC}"
 echo -e "  💡 You can enter a domain (with free Let's Encrypt SSL),"
-echo -e "     or press Enter to use the IP directly (Direct HTTPS on IP).\n"
+echo -e "     or press Enter to use the IP directly (direct IP access).\n"
 
-USER_DOMAIN=""
-if [ -t 0 ]; then
+USER_DOMAIN="${JOZMOZDNS_DOMAIN:-${JozmozDNS_DOMAIN:-}}"
+if [ -n "$USER_DOMAIN" ]; then
+    :
+elif [ -t 0 ]; then
     read -rp "  Enter Panel Domain (e.g. dns.example.com) [Press Enter for IP: ${PUBLIC_IP}]: " USER_DOMAIN
 elif [ -e /dev/tty ]; then
     read -rp "  Enter Panel Domain (e.g. dns.example.com) [Press Enter for IP: ${PUBLIC_IP}]: " USER_DOMAIN < /dev/tty || true
 fi
 USER_DOMAIN=$(echo "$USER_DOMAIN" | tr -d '[:space:]')
 
-USER_EMAIL=""
+USER_EMAIL="${JOZMOZDNS_EMAIL:-${JozmozDNS_EMAIL:-}}"
 if [ -n "$USER_DOMAIN" ]; then
-    if [ -t 0 ]; then
+    if [[ ! "$USER_DOMAIN" =~ ^[[:alnum:]][[:alnum:].-]*\.[[:alnum:]]+$ ]]; then
+        echo "Expected a bare panel hostname." >&2
+        exit 1
+    fi
+    if [ -n "$USER_EMAIL" ]; then
+        :
+    elif [ -t 0 ]; then
         read -rp "  Enter Admin Email for Let's Encrypt [admin@${USER_DOMAIN}]: " USER_EMAIL
     elif [ -e /dev/tty ]; then
         read -rp "  Enter Admin Email for Let's Encrypt [admin@${USER_DOMAIN}]: " USER_EMAIL < /dev/tty || true
@@ -753,10 +754,60 @@ elif command -v yum >/dev/null 2>&1; then
     yum install -y -q curl openssl lsof systemd iptables net-tools psmisc || true
 fi
 
-# Stop existing JozmozDNS instance so it does not falsely occupy ports or trigger conflicts
-systemctl stop "$SERVICE_NAME" 2>/dev/null || true
-pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
+# 5. Setup Installation Directories
+if [ -L "$INSTALL_DIR" ]; then
+    echo "Refusing to install through a symbolic link." >&2
+    exit 1
+fi
+mkdir -p "$INSTALL_DIR" || exit 1
+mkdir -p "$INSTALL_DIR/certs"
+mkdir -p "$INSTALL_DIR/rules"
+mkdir -p "$INSTALL_DIR/backups"
 
+IS_UPDATE=false
+if [ -f "$INSTALL_DIR/JozmozDNS" ] || [ -f "$INSTALL_DIR/data.db" ]; then
+    IS_UPDATE=true
+fi
+
+# 6. Install JozmozDNS Binary and Terminal Console
+echo -e "\n${CYAN}[3/5] Installing JozmozDNS binary and Terminal Console...${NC}"
+# Stage both files before stopping a working service. A short HTTP response
+# or a failed build must leave the installed binary intact.
+STAGE=$(mktemp -d "$INSTALL_DIR/.install.XXXXXXXX") || exit 1
+RESUME_SERVICE=false
+cleanup_install() {
+    local rc=$?
+    if [ "$RESUME_SERVICE" = true ] && [ "$rc" -ne 0 ]; then
+        systemctl start "$SERVICE_NAME" || echo "Could not resume $SERVICE_NAME" >&2
+    fi
+    rm -rf -- "$STAGE"
+}
+trap cleanup_install EXIT
+CANDIDATE="$STAGE/jozmozdns"
+fetch_binary() {
+    local url
+    for url in "$REPO_RAW/jozmozdns-linux" "$REPO_RAW/hyperdns-linux" \
+               "https://github.com/jozmoz/HyperDNS/releases/latest/download/JozmozDNS-linux-amd64"; do
+        if curl -fsSL --connect-timeout 10 --max-time 180 --retry 2 -o "$CANDIDATE" "$url" &&
+           [ "$(head -c 4 "$CANDIDATE")" = $'\x7fELF' ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+if ! fetch_binary; then
+    echo "Binary unavailable. Trying a local build with Go and Git..."
+    git clone --depth 1 https://github.com/jozmoz/HyperDNS.git "$STAGE/src" &&
+        (cd "$STAGE/src" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$CANDIDATE" ./cmd/jozmozdns) ||
+        { echo "Download and build failed. Existing files unchanged." >&2; exit 1; }
+fi
+chmod 755 "$CANDIDATE" && "$CANDIDATE" -version >/dev/null || exit 1
+curl -fsSL --connect-timeout 10 --max-time 60 -o "$STAGE/menu" "$REPO_RAW/scripts/jozmozdns-menu.sh" &&
+    test -s "$STAGE/menu" && bash -n "$STAGE/menu" || exit 1
+if systemctl is-active --quiet "$SERVICE_NAME"; then
+    systemctl stop "$SERVICE_NAME" || exit 1
+    RESUME_SERVICE=true
+fi
 # Check if Port 80 is occupied only when a domain was selected AND we don't already have a valid certificate
 if [ -n "$USER_DOMAIN" ] && ! is_valid_domain_cert "$USER_DOMAIN"; then
     if is_port_80_busy "$PUBLIC_IP"; then
@@ -774,61 +825,15 @@ if [ -n "$USER_DOMAIN" ] && ! is_valid_domain_cert "$USER_DOMAIN"; then
 fi
 
 # Free Port 53 for chosen IP
-free_port_53 "$PUBLIC_IP"
+free_port_53 "$PUBLIC_IP" || exit 1
 
-# 5. Setup Installation Directories
-mkdir -p "$INSTALL_DIR"
-mkdir -p "$INSTALL_DIR/certs"
-mkdir -p "$INSTALL_DIR/rules"
-mkdir -p "$INSTALL_DIR/backups"
-
-IS_UPDATE=false
-if [ -f "$INSTALL_DIR/JozmozDNS" ] || [ -f "$INSTALL_DIR/data.db" ]; then
-    IS_UPDATE=true
-fi
-
-# 6. Install JozmozDNS Binary and Terminal Console
-echo -e "\n${CYAN}[3/5] Installing JozmozDNS binary and Terminal Console...${NC}"
-systemctl stop "$SERVICE_NAME" 2>/dev/null || true
-pkill -9 -f "${INSTALL_DIR}/jozmozdns" 2>/dev/null || true
-pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
-
-CACHE_BUSTER=$(date +%s)
-echo -e "  Downloading latest JozmozDNS binary from GitHub..."
-curl -fsSL --progress-bar -o "$INSTALL_DIR/jozmozdns" "https://github.com/jozmoz/HyperDNS/releases/latest/download/jozmozdns-linux" 2>/dev/null || \
-curl -fsSL --progress-bar -o "$INSTALL_DIR/jozmozdns" "${REPO_RAW}/jozmozdns-linux?t=${CACHE_BUSTER}" 2>/dev/null || \
-curl -fsSL --progress-bar -o "$INSTALL_DIR/jozmozdns" "${REPO_RAW}/JozmozDNS-linux?t=${CACHE_BUSTER}" 2>/dev/null || true
-
-if [ ! -s "$INSTALL_DIR/jozmozdns" ] || [ ! -x "$INSTALL_DIR/jozmozdns" ]; then
-    echo -e "  ${YELLOW}Notice: Pre-built binary not found. Building directly from source via Go...${NC}"
-    if ! command -v go >/dev/null 2>&1; then
-        echo -e "  Installing Go build toolchain..."
-        if command -v apt-get >/dev/null 2>&1; then
-            apt-get update -y -q && apt-get install -y -q golang git
-        elif command -v dnf >/dev/null 2>&1; then
-            dnf install -y -q golang git
-        elif command -v yum >/dev/null 2>&1; then
-            yum install -y -q golang git
-        fi
-    fi
-    TMP_BUILD=$(mktemp -d)
-    echo -e "  Fetching repository sources..."
-    git clone --depth 1 https://github.com/jozmoz/HyperDNS.git "$TMP_BUILD"
-    (cd "$TMP_BUILD" && go build -trimpath -ldflags="-s -w" -o "$INSTALL_DIR/jozmozdns" ./cmd/jozmozdns)
-    rm -rf "$TMP_BUILD"
-fi
-
-chmod +x "$INSTALL_DIR/jozmozdns"
-ln -sf "$INSTALL_DIR/jozmozdns" "$INSTALL_DIR/JozmozDNS" 2>/dev/null || true
-ln -sf "$INSTALL_DIR" "/opt/jozmozdns" 2>/dev/null || true
-
-# Install management CLI menu
-curl -fsSL -o "/usr/local/bin/jozmozdns" "${REPO_RAW}/scripts/jozmozdns-menu.sh?t=${CACHE_BUSTER}" || \
-curl -fsSL -o "/usr/local/bin/jozmozdns" "${REPO_RAW}/scripts/JozmozDNS-menu.sh?t=${CACHE_BUSTER}"
-chmod +x "/usr/local/bin/jozmozdns"
-ln -sf "/usr/local/bin/jozmozdns" "/usr/local/bin/jdns" 2>/dev/null || true
-ln -sf "/usr/local/bin/jozmozdns" "/usr/local/bin/JozmozDNS" 2>/dev/null || true
-ln -sf "/usr/local/bin/jozmozdns" "/usr/local/bin/jmdns" 2>/dev/null || true
+mv -fT "$CANDIDATE" "$INSTALL_DIR/jozmozdns" || exit 1
+ln -sfnT "$INSTALL_DIR/jozmozdns" "$INSTALL_DIR/JozmozDNS" || exit 1
+ln -sfnT "$INSTALL_DIR" /opt/jozmozdns 2>/dev/null || true
+install -m 755 "$STAGE/menu" /usr/local/bin/jozmozdns || exit 1
+for alias in jdns JozmozDNS jmdns hyperdns; do
+    ln -sfnT /usr/local/bin/jozmozdns "/usr/local/bin/$alias" || exit 1
+done
 
 # 7. Generate dedicated SSL Certificate (covering IP and localhost)
 echo -e "\n${CYAN}[4/5] Configuring SSL Certificate and systemd service...${NC}"
@@ -897,7 +902,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=${INSTALL_DIR}
-ExecStart=${INSTALL_DIR}/JozmozDNS -server -public-ip ${PUBLIC_IP} -bind ${PUBLIC_IP}
+ExecStart=${INSTALL_DIR}/JozmozDNS -server -db ${INSTALL_DIR}/data.db -key ${INSTALL_DIR}/master.key -config ${INSTALL_DIR}/config.json -public-ip ${PUBLIC_IP} -bind ${PUBLIC_IP}
 Restart=always
 RestartSec=3
 LimitNOFILE=65535
@@ -906,28 +911,27 @@ StandardError=journal
 
 [Install]
 WantedBy=multi-user.target
+Alias=jozmozdns.service hyperdns.service
 EOF
 
+ln -sf /etc/systemd/system/JozmozDNS.service /etc/systemd/system/jozmozdns.service 2>/dev/null || true
+ln -sf /etc/systemd/system/JozmozDNS.service /etc/systemd/system/hyperdns.service 2>/dev/null || true
 systemctl daemon-reload
 
 # 8. Initial Bootstrap & Service Startup
 echo -e "\n${CYAN}[5/5] Initializing JozmozDNS and starting background engine...${NC}"
-systemctl stop "$SERVICE_NAME" 2>/dev/null || true
-pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
-free_port_53 "$PUBLIC_IP"
-
-BOOTSTRAP_LOG="$INSTALL_DIR/install.log"
-rm -f "$BOOTSTRAP_LOG"
+BOOTSTRAP_LOG="$STAGE/install.log"
+install -m 600 /dev/null "$BOOTSTRAP_LOG" || exit 1
 
 if [ -n "$USER_DOMAIN" ]; then
     if is_valid_domain_cert "$USER_DOMAIN"; then
         echo -e "  Starting JozmozDNS engine with verified certificate for ${GREEN}${USER_DOMAIN}${NC}..."
-        timeout 10 "$INSTALL_DIR/JozmozDNS" -server -domain "$USER_DOMAIN" -email "$USER_EMAIL" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null > "$BOOTSTRAP_LOG" 2>&1 || true
-        pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
+        timeout -k 5 10 "$INSTALL_DIR/JozmozDNS" -server -config "$INSTALL_DIR/config.json" -domain "$USER_DOMAIN" -email "$USER_EMAIL" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null > "$BOOTSTRAP_LOG" 2>&1 || true
+
     else
         echo -e "  Configuring domain ${GREEN}${USER_DOMAIN}${NC} and setting up Let's Encrypt SSL..."
-        timeout 20 "$INSTALL_DIR/JozmozDNS" -server -domain "$USER_DOMAIN" -email "$USER_EMAIL" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null > "$BOOTSTRAP_LOG" 2>&1 || true
-        pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
+        timeout -k 5 20 "$INSTALL_DIR/JozmozDNS" -server -config "$INSTALL_DIR/config.json" -domain "$USER_DOMAIN" -email "$USER_EMAIL" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null > "$BOOTSTRAP_LOG" 2>&1 || true
+
 
         # If automated issuance failed or timed out:
         if ! is_valid_domain_cert "$USER_DOMAIN"; then
@@ -941,16 +945,17 @@ if [ -n "$USER_DOMAIN" ]; then
     fi
 else
     echo -e "  Configuring direct IP mode with dedicated SSL..."
-    timeout 10 "$INSTALL_DIR/JozmozDNS" -server -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null > "$BOOTSTRAP_LOG" 2>&1 || true
-    pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
+    timeout -k 5 10 "$INSTALL_DIR/JozmozDNS" -server -config "$INSTALL_DIR/config.json" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null > "$BOOTSTRAP_LOG" 2>&1 || true
+
 fi
 
 # Enable and start the permanent background service safely
-pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
-free_port_53 "$PUBLIC_IP"
+
+free_port_53 "$PUBLIC_IP" || exit 1
 systemctl daemon-reload || true
 systemctl enable "$SERVICE_NAME" >/dev/null 2>&1 || true
 echo -e "  Starting JozmozDNS background service via systemd..."
+RESUME_SERVICE=false
 systemctl restart "$SERVICE_NAME" 2>/dev/null || systemctl start "$SERVICE_NAME" 2>/dev/null || true
 
 # Wait for service to become active
@@ -974,7 +979,7 @@ if [ "$SVC_ACTIVE" = false ]; then
     # Check if the failure was caused by Port 53 collision
     if echo "$SVC_ERR_LOG" | grep -iqE "bind: address already in use|bind DNS UDP.*:53|bind DNS TCP.*:53"; then
         echo -e "\n${YELLOW}⚠️  تشخیص: پورت ۵۳ هنوز آزاد نشده بود. در حال آزادسازی اجباری و راه‌اندازی مجدد...${NC}"
-        free_port_53 "$PUBLIC_IP"
+        free_port_53 "$PUBLIC_IP" || exit 1
         systemctl restart "$SERVICE_NAME" 2>/dev/null || true
         for i in 1 2 3 4 5; do
             if systemctl is-active --quiet "$SERVICE_NAME" 2>/dev/null; then
@@ -1001,9 +1006,9 @@ if [ "$SVC_ACTIVE" = false ]; then
             fi
             if [[ "$fb_mode" =~ ^[yY] ]]; then
                 USER_DOMAIN=""
-                "$INSTALL_DIR/JozmozDNS" -domain "none" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null >/dev/null 2>&1 || true
-                pkill -9 -f "${INSTALL_DIR}/JozmozDNS" 2>/dev/null || true
-                free_port_53 "$PUBLIC_IP"
+                timeout -k 5 10 "$INSTALL_DIR/JozmozDNS" -server -config "$INSTALL_DIR/config.json" -domain "none" -public-ip "$PUBLIC_IP" -bind "$PUBLIC_IP" < /dev/null >/dev/null 2>&1 || true
+
+                free_port_53 "$PUBLIC_IP" || exit 1
                 systemctl restart "$SERVICE_NAME" 2>/dev/null || true
                 sleep 2
             fi
@@ -1011,6 +1016,11 @@ if [ "$SVC_ACTIVE" = false ]; then
     fi
 fi
 sleep 1
+
+if ! systemctl is-active --quiet "$SERVICE_NAME"; then
+    echo "JozmozDNS did not start. Inspect journalctl -u $SERVICE_NAME before retrying." >&2
+    exit 1
+fi
 
 # Read Credentials and Dashboard Link
 echo -e "  Reading credentials and dashboard access information..."
@@ -1025,45 +1035,30 @@ SAVED_PASS=""
 SAVED_URL=""
 if [ -f "$INSTALL_DIR/credentials.txt" ]; then
     SAVED_USER=$(grep -E "^username\s*:" "$INSTALL_DIR/credentials.txt" 2>/dev/null | awk -F':' '{print $2}' | tr -d '[:space:]' || true)
-    SAVED_PASS=$(grep -E "^password\s*:" "$INSTALL_DIR/credentials.txt" 2>/dev/null | awk -F':' '{print $2}' | tr -d '[:space:]' || true)
+    SAVED_PASS=$(sed -nE 's/^password[[:space:]]*:[[:space:]]*//p' "$INSTALL_DIR/credentials.txt" | tail -1)
     SAVED_URL=$(grep -E "^admin_url\s*:" "$INSTALL_DIR/credentials.txt" 2>/dev/null | sed -e 's/^admin_url\s*:\s*//' | tr -d '[:space:]' || true)
 fi
 
-DASH_URL=$(echo "$FULL_LOG" | grep -iE "(JozmozDNS|JozmozDNS) Dashboard" | tail -1 | sed -e 's/.*Dashboard : //I' | tr -d '[:space:]' || true)
-if [ -z "$DASH_URL" ]; then
-    ADMIN_PATH=$(echo "$FULL_LOG" | grep -oE "https?://[^ ]+/[a-f0-9]{16}/dash/login" | tail -1 || true)
-    if [ -n "$ADMIN_PATH" ]; then
-        DASH_URL="$ADMIN_PATH"
-    elif [ -n "$SAVED_URL" ]; then
-        DASH_URL="$SAVED_URL"
-    fi
-fi
+DASH_URL=$(printf '%s\n' "$FULL_LOG" | grep -oE 'https?://[^ /<>]+/[0-9a-f]{16}/(dash/|login)' | tail -1)
+DASH_URL="${DASH_URL:-$SAVED_URL}"
 
-USERNAME=$(echo "$FULL_LOG" | grep -E "username\s*:" | tail -1 | awk -F':' '{print $2}' | tr -d '[:space:]' || true)
+USERNAME=$(echo "$FULL_LOG" | sed -nE 's/^.*username[[:space:]]*:[[:space:]]*([^[:space:]]+).*$/\1/p' | tail -1 | tr -d '[:space:]' || true)
 if [ -z "$USERNAME" ]; then
     USERNAME="${SAVED_USER:-admin}"
 fi
 
-PASSWORD=$(echo "$FULL_LOG" | grep -E "password\s*:" | tail -1 | awk -F':' '{print $2}' | tr -d '[:space:]' || true)
+PASSWORD=$(echo "$FULL_LOG" | sed -nE 's/^[[:space:]]*password[[:space:]]*:[[:space:]]*([^[:space:]]+).*$/\1/p' | tail -1 | tr -d '[:space:]' || true)
 if [ -z "$PASSWORD" ]; then
     PASSWORD="$SAVED_PASS"
 fi
 
-# If password is still unknown (e.g. legacy upgrade where logs rotated), generate and apply a secure password
-if [ -z "$PASSWORD" ]; then
-    PASSWORD=$(openssl rand -hex 12 2>/dev/null || date +%s%N | sha256sum | head -c 24)
-    systemctl stop "$SERVICE_NAME" 2>/dev/null || true
-    "$INSTALL_DIR/JozmozDNS" -password "$PASSWORD" < /dev/null >/dev/null 2>&1 || true
-    systemctl start "$SERVICE_NAME" 2>/dev/null || true
+# Missing log output is not a password reset request.
+if [ -n "$PASSWORD" ]; then
+    (umask 077; printf 'username: %s\npassword: %s\nadmin_url: %s\n' "$USERNAME" "$PASSWORD" "$DASH_URL" > "$STAGE/credentials.txt") &&
+        mv -fT "$STAGE/credentials.txt" "$INSTALL_DIR/credentials.txt" || exit 1
+else
+    PASSWORD="unchanged (use the existing administrator password)"
 fi
-
-# Persist credentials securely
-cat <<CREDEOF > "$INSTALL_DIR/credentials.txt"
-username: ${USERNAME}
-password: ${PASSWORD}
-admin_url: ${DASH_URL}
-CREDEOF
-chmod 600 "$INSTALL_DIR/credentials.txt"
 
 # 10. Installation Success Banner
 echo ""
@@ -1079,11 +1074,11 @@ echo -e "  ${BOLD}Status:${NC}        ${GREEN}● ONLINE (Active)${NC}"
 if [ -n "$DASH_URL" ]; then
     echo -e "  ${BOLD}Web Dashboard:${NC}  ${CYAN}${DASH_URL}${NC}"
 else
-    echo -e "  ${BOLD}Web Dashboard:${NC}  ${CYAN}https://${USER_DOMAIN:-$PUBLIC_IP}:8080/<admin-path>/dash/login${NC}"
+    echo -e "  ${BOLD}Web Dashboard:${NC}  ${CYAN}see journalctl -u JozmozDNS -n 100 --no-pager${NC}"
 fi
 
 echo -e "  ${BOLD}Admin Username:${NC} ${YELLOW}${USERNAME}${NC}"
-echo -e "  ${BOLD}Admin Password:${NC} ${YELLOW}${BOLD}${PASSWORD}${NC}"
+printf '  Admin Password: %s\n' "$PASSWORD"
 echo ""
 echo -e "  ${BOLD}DNS Server IP:${NC}  ${GREEN}${PUBLIC_IP}${NC}"
 if [ -n "$USER_DOMAIN" ]; then

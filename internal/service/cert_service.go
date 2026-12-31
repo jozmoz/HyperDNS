@@ -216,4 +216,3 @@ func generateSelfSignedCert(certPath, keyPath, customDomain string) error {
 
 	return nil
 }
-

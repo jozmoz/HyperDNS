@@ -55,7 +55,10 @@ jobs:
 
       - name: Restore script regression tests
         run: |
-          for script in scripts/*.sh offline-bundle/install.sh offline-bundle/scripts/*.sh; do bash -n "$script"; done
+          for script in install.sh scripts/*.sh offline-bundle/install.sh offline-bundle/scripts/*.sh; do bash -n "$script"; done
+          cmp install.sh scripts/install.sh
+          cmp scripts/install-offline.sh offline-bundle/install.sh
+          cmp config.example.json offline-bundle/config.example.json
           cmp scripts/restore.sh offline-bundle/scripts/restore.sh
           cmp scripts/uninstall.sh offline-bundle/scripts/uninstall.sh
           python3 tests/scripts/test_restore.py
@@ -68,9 +71,14 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Telegram integration regression tests
+        run: |
+          python3 -m pip install "requests>=2.32,<3"
+          python3 tests/scripts/test_telegram_bot.py
+
       - name: Restore script production tests
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o build/JozmozDNS-restore-fixture ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o build/JozmozDNS-restore-fixture ./cmd/jozmozdns
           docker pull golang:1.26-bookworm
           python3 tests/scripts/test_restore_production.py
           python3 tests/scripts/test_restore.py
@@ -82,7 +90,7 @@ jobs:
       # bind port 53 over a conflict the installer was asked to clear.
       - name: Installer umask regression tests
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o build/JozmozDNS-umask-fixture ./cmd/JozmozDNS
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o build/JozmozDNS-umask-fixture ./cmd/jozmozdns
           python3 tests/scripts/test_installer_umask.py
 
       - name: go vet
@@ -144,4 +152,4 @@ jobs:
           CGO_ENABLED: 0
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-        run: go build -ldflags="-s -w" ./cmd/JozmozDNS
+        run: go build -ldflags="-s -w" ./cmd/jozmozdns

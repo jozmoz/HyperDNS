@@ -8,6 +8,13 @@ via the HyperDNS REST API v2.
 """
 
 import html
+import hmac
+import ipaddress
+import math
+import re
+import secrets
+import tempfile
+from urllib.parse import urlsplit, quote
 import json
 import logging
 import os
@@ -19,15 +26,15 @@ import requests
 # Configuration
 # -----------------------------------------------------------------------------
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-HYPERDNS_API_BASE = os.getenv("HYPERDNS_API_BASE", "http://127.0.0.1:8080/api/v2")
-HYPERDNS_API_KEY = os.getenv("HYPERDNS_API_KEY", "")
+HYPERDNS_API_BASE = os.getenv("HYPERDNS_API_BASE") or os.getenv("JozmozDNS_API_BASE", "")
+HYPERDNS_API_KEY = os.getenv("HYPERDNS_API_KEY") or os.getenv("JozmozDNS_API_KEY", "")
 TELEGRAM_ADMIN_CHAT_IDS = os.getenv("TELEGRAM_ADMIN_CHAT_IDS", "")
 
 # Payment & Sales Customization
-PAYMENT_CARD_NUMBER = os.getenv("PAYMENT_CARD_NUMBER", "6037-9975-0000-0000")
-PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "HyperDNS Sales Team")
-PAYMENT_CRYPTO_WALLET = os.getenv("PAYMENT_CRYPTO_WALLET", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t (USDT TRC20)")
-SUPPORT_ADMIN_USERNAME = os.getenv("SUPPORT_ADMIN_USERNAME", "@HyperDNS_Support")
+PAYMENT_CARD_NUMBER = os.getenv("PAYMENT_CARD_NUMBER", "")
+PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "")
+PAYMENT_CRYPTO_WALLET = os.getenv("PAYMENT_CRYPTO_WALLET", "")
+SUPPORT_ADMIN_USERNAME = os.getenv("SUPPORT_ADMIN_USERNAME", "")
 
 STORE_FILE_PATH = os.path.join(os.path.dirname(__file__), "bot_sales_data.json")
 
@@ -74,11 +81,32 @@ PLANS = [
     }
 ]
 
+API_TIMEOUT = (5, 15)
+MAX_PENDING_ORDERS_PER_USER = 3
+
+
+def validate_api_base(raw: str) -> str:
+    url = raw.strip().rstrip("/")
+    parts = urlsplit(url)
+    if (parts.scheme not in {"http", "https"} or not parts.hostname
+            or parts.username is not None or parts.port == 0 or any(ch in url for ch in "?#\\")
+            or any(ch.isspace() for ch in url)
+            or not re.fullmatch(r"(?:/[a-zA-Z0-9_-]+)*/api/v2", parts.path)):
+        raise ValueError("Expected a panel URL ending in /api/v2, including its admin path")
+    return url
+
+
+def validate_bot_token(token: str) -> str:
+    if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]{30,}", token):
+        raise ValueError("Invalid Telegram bot token")
+    return token
+
+
 def parse_admin_chat_ids(raw: str) -> set:
     ids = set()
     for part in raw.split(","):
         part = part.strip()
-        if part.lstrip("-").isdigit():
+        if re.fullmatch(r"-?[0-9]{1,20}", part):
             ids.add(int(part))
     return ids
 
@@ -124,8 +152,9 @@ class SalesStore:
 
     def save(self):
         try:
-            with open(self.path, "w", encoding="utf-8") as f:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(self.path) or ".", delete=False) as f:
                 json.dump(self.data, f, ensure_ascii=False, indent=2)
+            os.replace(f.name, self.path)
         except Exception as e:
             logger.error(f"Could not save sales store: {e}")
 
@@ -152,7 +181,7 @@ class SalesStore:
 class HyperDNSClient:
     """HTTP client wrapping the HyperDNS REST API v2."""
     def __init__(self, base_url: str, api_key: str):
-        self.base_url = base_url.rstrip("/")
+        self.base_url = validate_api_base(base_url)
         self.api_key = api_key
         self.session = requests.Session()
 
@@ -162,25 +191,43 @@ class HyperDNSClient:
             "Content-Type": "application/json"
         }
 
-    def get_version(self) -> dict:
-        r = self.session.get(f"{self.base_url}/version")
+    def close(self):
+        self.session.close()
+
+    @staticmethod
+    def _encode_client_id(client_id: str) -> str:
+        if not isinstance(client_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", client_id):
+            raise ValueError("Invalid client ID")
+        return client_id
+
+    def _request(self, method, path, **kwargs):
+        r = self.session.request(method, self.base_url + path, headers=self._headers(),
+                                 timeout=API_TIMEOUT, allow_redirects=False, **kwargs)
         r.raise_for_status()
-        return r.json()
+        if isinstance(r.status_code, int) and 300 <= r.status_code < 400:
+            raise ValueError("Unexpected panel redirect")
+        return {} if r.status_code == 204 else r.json()
+
+    def get_version(self) -> dict:
+        return self._request("GET", "/version")
 
     def get_status(self) -> dict:
-        r = self.session.get(f"{self.base_url}/status", headers=self._headers())
-        r.raise_for_status()
-        return r.json()
+        return self._request("GET", "/status")
 
     def list_clients(self) -> list:
-        r = self.session.get(f"{self.base_url}/clients?limit=500", headers=self._headers())
-        r.raise_for_status()
-        return r.json().get("items", [])
+        clients, cursor = [], ""
+        while True:
+            page = self._request("GET", "/clients", params={"limit": 200, "cursor": cursor})
+            clients.extend(page.get("items") or [])
+            next_cursor = page.get("next_cursor")
+            if not next_cursor:
+                return clients
+            if not str(next_cursor).isdigit() or int(next_cursor) <= int(cursor or 0):
+                raise ValueError("Invalid pagination cursor")
+            cursor = str(next_cursor)
 
     def get_client(self, client_id: str) -> dict:
-        r = self.session.get(f"{self.base_url}/clients/{client_id}", headers=self._headers())
-        r.raise_for_status()
-        return r.json()
+        return self._request("GET", f"/clients/{self._encode_client_id(client_id)}")
 
     def create_client(self, name: str, days: int = 30, ip: str = "", traffic_gb: float = 0.0, policies: list = None, note: str = "", max_devices: int = 2) -> dict:
         payload = {
@@ -192,44 +239,36 @@ class HyperDNSClient:
             "note": note,
             "max_devices": max_devices
         }
-        r = self.session.post(f"{self.base_url}/clients", json=payload, headers=self._headers())
-        r.raise_for_status()
-        return r.json()
+        return self._request("POST", "/clients", json=payload)
 
     def update_client(self, client_id: str, updates: dict) -> dict:
-        r = self.session.patch(f"{self.base_url}/clients/{client_id}", json=updates, headers=self._headers())
-        r.raise_for_status()
-        return r.json()
+        return self._request("PATCH", f"/clients/{self._encode_client_id(client_id)}", json=updates)
 
     def reset_traffic(self, client_id: str) -> bool:
-        r = self.session.post(f"{self.base_url}/clients/{client_id}/actions/reset-traffic", headers=self._headers())
-        r.raise_for_status()
-        return r.json().get("reset", False)
+        return self._request("POST", f"/clients/{self._encode_client_id(client_id)}/actions/reset-traffic").get("reset", False)
 
     def regenerate_uuid(self, client_id: str) -> str:
-        r = self.session.post(f"{self.base_url}/clients/{client_id}/actions/regenerate-uuid", headers=self._headers())
-        r.raise_for_status()
-        return r.json().get("uuid", "")
+        return self._request("POST", f"/clients/{self._encode_client_id(client_id)}/actions/regenerate-uuid").get("uuid", "")
 
     def delete_client(self, client_id: str) -> bool:
-        r = self.session.delete(f"{self.base_url}/clients/{client_id}", headers=self._headers())
-        r.raise_for_status()
-        return r.json().get("deleted", False)
+        self._request("DELETE", f"/clients/{self._encode_client_id(client_id)}")
+        return True
 
     def list_policies(self) -> list:
-        r = self.session.get(f"{self.base_url}/policies", headers=self._headers())
-        r.raise_for_status()
-        return r.json().get("policies", [])
+        return self._request("GET", "/policies").get("items", [])
 
     def toggle_policy(self, key: str, enabled: bool) -> dict:
-        r = self.session.post(f"{self.base_url}/policies", json={"key": key, "enabled": enabled}, headers=self._headers())
+        # The v2 catalog is read-only. Use the authenticated v1 write route.
+        url = self.base_url.removesuffix("/v2") + "/v1/policies"
+        r = self.session.request("POST", url, headers=self._headers(), timeout=API_TIMEOUT,
+                                 allow_redirects=False, json={"key": key, "enabled": enabled})
         r.raise_for_status()
+        if r.is_redirect:
+            raise ValueError("Unexpected panel redirect")
         return r.json()
 
     def flush_cache(self) -> bool:
-        r = self.session.post(f"{self.base_url}/cache/flush", headers=self._headers())
-        r.raise_for_status()
-        return r.json().get("flushed", False)
+        return self._request("POST", "/cache/flush").get("flushed", False)
 
     def add_custom_domain(self, client_id: str, domain: str, action: str = "PROXY", include_subs: bool = True) -> dict:
         payload = {
@@ -237,22 +276,29 @@ class HyperDNSClient:
             "action": action,
             "include_subdomains": include_subs
         }
-        r = self.session.post(f"{self.base_url}/clients/{client_id}/domains", json=payload, headers=self._headers())
-        r.raise_for_status()
-        return r.json()
+        return self._request("POST", f"/clients/{self._encode_client_id(client_id)}/domains", json=payload)
 
 
 # -----------------------------------------------------------------------------
 # Telegram Sales & Management Bot
 # -----------------------------------------------------------------------------
 class HyperDNSTelegramBot:
-    def __init__(self, token: str, api_client: HyperDNSClient, admin_chat_ids: set = None):
-        self.token = token
+    def __init__(self, token: str, api_client: HyperDNSClient, admin_chat_ids: set = None, store_path: str = STORE_FILE_PATH):
+        self.token = validate_bot_token(token)
         self.api = api_client
         self.api_url = f"https://api.telegram.org/bot{token}"
         self.last_update_id = 0
         self.admin_chat_ids = admin_chat_ids if admin_chat_ids is not None else set()
-        self.store = SalesStore(STORE_FILE_PATH)
+        self.store = SalesStore(store_path)
+
+    def close(self):
+        self.api.close()
+
+    @staticmethod
+    def _safe_error(exc: Exception) -> str:
+        if isinstance(exc, requests.Timeout):
+            return "زمان پاسخ‌گویی سرور تمام شد."
+        return "درخواست انجام نشد. تنظیمات و اتصال سرور را بررسی کنید."
 
     def is_admin(self, chat_id) -> bool:
         return chat_id is not None and chat_id in self.admin_chat_ids
@@ -268,18 +314,18 @@ class HyperDNSTelegramBot:
         if reply_markup:
             payload["reply_markup"] = json.dumps(reply_markup)
         try:
-            r = requests.post(url, json=payload, timeout=10)
+            r = requests.post(url, json=payload, timeout=10, allow_redirects=False)
             return r.json()
         except Exception as e:
-            logger.error(f"Failed to send Telegram message: {e}")
-            return {"ok": False, "error": str(e)}
+            logger.error(f"Failed to send Telegram message: {self._safe_error(e)}")
+            return {"ok": False, "error": self._safe_error(e)}
 
     def answer_callback(self, callback_query_id: str, text: str = ""):
         url = f"{self.api_url}/answerCallbackQuery"
         try:
-            requests.post(url, json={"callback_query_id": callback_query_id, "text": text}, timeout=5)
+            requests.post(url, json={"callback_query_id": callback_query_id, "text": text}, timeout=5, allow_redirects=False)
         except Exception as e:
-            logger.debug(f"answerCallbackQuery error: {e}")
+            logger.debug(f"answerCallbackQuery error: {self._safe_error(e)}")
 
     # ---------------- Keyboards ----------------
 
@@ -355,7 +401,8 @@ class HyperDNSTelegramBot:
 
     # ---------------- Formatters ----------------
 
-    def format_client_card(self, c: dict, public_ip: str) -> str:
+    def format_client_card(self, c: dict, status: dict) -> str:
+        public_ip = html.escape(str(status.get("public_ip") or "—"))
         esc = html.escape
         policies = c.get("policy_ids") or c.get("custom_policies") or []
         policy_str = esc(", ".join(policies)) if policies else "تمام سرویس‌ها (Global Inherit)"
@@ -366,14 +413,18 @@ class HyperDNSTelegramBot:
 
         token = c.get('token', '')
         reg_secret = c.get('register_secret', '')
-        portal_link = f"http://{public_ip}:8080/sub/{token}"
-        reg_api = f"http://{public_ip}:8080/ip/{token}"
+        origin = (status.get("subscription_origin") or os.getenv("HYPERDNS_PORTAL_BASE", "")).rstrip("/")
+        portal_link = "نشانی پورتال در پنل تنظیم نشده است."
+        if token and origin:
+            u = urlsplit(origin)
+            if u.scheme in ("http", "https") and u.hostname and u.username is None and not (u.path or u.query or u.fragment):
+                portal_link = esc(origin + "/sub/" + quote(token, safe=""))
 
         max_dev = c.get("max_devices", 2)
-        allowed_ips = c.get("allowed_ips", [])
+        allowed_ips = c.get("allowed_ips") or []
         ips_str = esc(", ".join(allowed_ips)) if allowed_ips else "هنوز ثبت نشده (اتصال خودکار)"
 
-        custom_domains = c.get("custom_domains", [])
+        custom_domains = c.get("custom_domains") or []
         domains_count = len(custom_domains)
 
         return (
@@ -392,19 +443,19 @@ class HyperDNSTelegramBot:
             f"🔗 <b>لینک پورتال سابسکریپشن شما:</b>\n<code>{portal_link}</code>\n\n"
             f"📡 <b>تنظیمات سرور DNS:</b>\n"
             f"• Primary DNS: <code>{public_ip}</code>\n"
-            f"• Secondary DNS: <code>1.1.1.1</code>\n"
         )
 
     # ---------------- Processors ----------------
 
     def process_message(self, message: dict):
         chat_id = message.get("chat", {}).get("id")
-        user_id = message.get("from", {}).get("id", chat_id)
-        if not chat_id:
+        user_id = message.get("from", {}).get("id")
+        # Cards and registration secrets belong only in the sender's private chat.
+        if not user_id or chat_id != user_id or message.get("chat", {}).get("type", "private") != "private":
             return
 
         self.store.add_user(chat_id)
-        is_admin_user = self.is_admin(chat_id)
+        is_admin_user = self.is_admin(user_id)
         text = message.get("text", "").strip()
 
         # Handle Photo / Receipt Submission
@@ -413,7 +464,13 @@ class HyperDNSTelegramBot:
             plan_id = state.split(":", 1)[1]
             plan = next((p for p in PLANS if p["id"] == plan_id), PLANS[0])
             receipt_info = "رسید تصویری ارسال شد" if "photo" in message else (text or "رسید بدون متن")
-            order_id = f"ord_{int(time.time())}_{user_id % 1000}"
+            pending = sum(o.get("user_id") == user_id and o.get("status") == "pending"
+                          for o in self.store.data["orders"].values())
+            if pending >= MAX_PENDING_ORDERS_PER_USER:
+                self.store.clear_state(user_id)
+                self.send_message(chat_id, "تعداد سفارش‌های در انتظار بررسی به سقف مجاز رسیده است.")
+                return
+            order_id = "ord_" + secrets.token_hex(12)
 
             self.store.data["orders"][order_id] = {
                 "order_id": order_id,
@@ -443,8 +500,8 @@ class HyperDNSTelegramBot:
                 f"🔔 <b>سفارش جدید پرداخت دریافت شد!</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━\n"
                 f"• <b>کد سفارش:</b> <code>{order_id}</code>\n"
-                f"• <b>کاربر:</b> {message.get('from', {}).get('first_name', '')} (<code>{user_id}</code>)\n"
-                f"• <b>آیدی تلگرام:</b> @{message.get('from', {}).get('username', 'ندارد')}\n"
+                f"• <b>کاربر:</b> {html.escape(str(message.get('from', {}).get('first_name', '')))} (<code>{user_id}</code>)\n"
+                f"• <b>آیدی تلگرام:</b> @{html.escape(str(message.get('from', {}).get('username', 'ندارد')))}\n"
                 f"• <b>پلان انتخابی:</b> {plan['name']}\n"
                 f"• <b>مبلغ:</b> {plan['price_toman']}\n"
                 f"• <b>شرح رسید:</b> {html.escape(receipt_info)}\n"
@@ -467,38 +524,47 @@ class HyperDNSTelegramBot:
             self.store.clear_state(user_id)
             client_id = self.store.data["user_clients"].get(str(user_id))
             if not client_id:
-                self.send_message(chat_id, "⚠️ شما هنوز اشتراکی به این حساب متصل نکرده‌اید. ابتدا با دستور /link شناسه اشتراک خود را متصل فرمایید.")
+                self.send_message(chat_id, "⚠️ شما هنوز اشتراکی به این حساب متصل نکرده‌اید. ابتدا از دستور /link TOKEN REGISTER_SECRET استفاده کنید.")
                 return
             if not ip_val:
                 self.send_message(chat_id, "⚠️ لطفاً آدرس آی‌پی خود را بنویسید، مثلاً:\n<code>/setip 5.120.30.40</code>")
                 return
             try:
+                addr = ipaddress.ip_address(ip_val)
+                if addr.is_loopback or addr.is_multicast or addr.is_unspecified or addr.is_link_local or "%" in ip_val:
+                    raise ValueError("Invalid subscriber address")
+                ip_val = str(addr)
+            except ValueError:
+                self.send_message(chat_id, "آدرس آی‌پی معتبر نیست.")
+                return
+            try:
                 self.api.update_client(client_id, {"allowed_ips": [ip_val]})
                 self.send_message(chat_id, f"✅ آی‌پی جدید شما (<code>{ip_val}</code>) با موفقیت ثبت شد!", self.main_customer_keyboard(is_admin_user))
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا در ثبت آی‌پی: {e}")
+                self.send_message(chat_id, f"❌ خطا در ثبت آی‌پی: {self._safe_error(e)}")
             return
 
         # Handle /link
         if text.startswith("/link"):
             parts = text.split(maxsplit=1)
             if len(parts) < 2:
-                self.send_message(chat_id, "ℹ️ نحوه اتصال اشتراک به ربات:\n<code>/link TOKEN_OR_UUID</code>")
+                self.send_message(chat_id, "ℹ️ نحوه اتصال اشتراک به ربات:\n<code>/link TOKEN REGISTER_SECRET</code>")
                 return
-            token_query = parts[1].strip()
+            token_query, _, secret = parts[1].partition(" ")
             try:
                 clients = self.api.list_clients()
-                found = next((c for c in clients if c.get("token") == token_query or c.get("uuid") == token_query or c.get("id") == token_query), None)
+                found = next((c for c in clients if token_query and c.get("token") == token_query
+                              and (not c.get("register_secret") or hmac.compare_digest(
+                                  c["register_secret"].encode(), secret.strip().encode()))), None)
                 if found:
                     self.store.data["user_clients"][str(user_id)] = found["id"]
                     self.store.save()
                     status_data = self.api.get_status()
-                    pub_ip = status_data.get("public_ip", "127.0.0.1")
-                    self.send_message(chat_id, "✅ <b>اشتراک شما با موفقیت به این حساب متصل شد!</b>\n\n" + self.format_client_card(found, pub_ip), self.main_customer_keyboard(is_admin_user))
+                    self.send_message(chat_id, "✅ <b>اشتراک شما با موفقیت به این حساب متصل شد!</b>\n\n" + self.format_client_card(found, status_data), self.main_customer_keyboard(is_admin_user))
                 else:
-                    self.send_message(chat_id, "❌ اشتراکی با این مشخصات یافت نشد. توکن یا UUID را مجدداً بررسی فرمایید.")
+                    self.send_message(chat_id, "❌ اشتراکی با این مشخصات یافت نشد. توکن و رمز ثبت را مجدداً بررسی فرمایید.")
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا: {e}")
+                self.send_message(chat_id, f"❌ خطا: {self._safe_error(e)}")
             return
 
         # Commands
@@ -531,7 +597,7 @@ class HyperDNSTelegramBot:
                 )
                 self.send_message(chat_id, msg, self.admin_keyboard())
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا: {e}")
+                self.send_message(chat_id, f"❌ خطا: {self._safe_error(e)}")
 
         elif text.startswith("/broadcast") and is_admin_user:
             broadcast_msg = text.replace("/broadcast", "").strip()
@@ -550,18 +616,23 @@ class HyperDNSTelegramBot:
         elif text.startswith("/add") and is_admin_user:
             parts = text.split()
             name = parts[1] if len(parts) > 1 else f"User_{int(time.time())%1000}"
-            days = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 30
-            limit_gb = float(parts[3]) if len(parts) > 3 else 0.0
-            max_dev = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 2
+            try:
+                days = int(parts[2]) if len(parts) > 2 else 30
+                limit_gb = float(parts[3]) if len(parts) > 3 else 0.0
+                max_dev = int(parts[4]) if len(parts) > 4 else 2
+                if days < 0 or not math.isfinite(limit_gb) or limit_gb < 0 or max_dev < 1:
+                    raise ValueError("Invalid plan")
+            except ValueError:
+                self.send_message(chat_id, "مقادیر روز، حجم یا تعداد دستگاه معتبر نیستند.")
+                return
 
             try:
                 c = self.api.create_client(name=name, days=days, traffic_gb=limit_gb, max_devices=max_dev)
                 status_data = self.api.get_status()
-                pub_ip = status_data.get("public_ip", "127.0.0.1")
-                card = "✅ <b>مشترک جدید با موفقیت ساخته شد!</b>\n\n" + self.format_client_card(c, pub_ip)
+                card = "✅ <b>مشترک جدید با موفقیت ساخته شد!</b>\n\n" + self.format_client_card(c, status_data)
                 self.send_message(chat_id, card, self.admin_keyboard())
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا در ساخت کاربر: {e}")
+                self.send_message(chat_id, f"❌ خطا در ساخت کاربر: {self._safe_error(e)}")
 
         elif text.startswith("/flush") and is_admin_user:
             try:
@@ -570,21 +641,29 @@ class HyperDNSTelegramBot:
                 else:
                     self.send_message(chat_id, "⚠️ خطا در پاکسازی کش.")
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا: {e}")
+                self.send_message(chat_id, f"❌ خطا: {self._safe_error(e)}")
 
     def process_callback_query(self, query: dict):
         query_id = query.get("id")
         data = query.get("data", "")
         message = query.get("message", {})
         chat_id = message.get("chat", {}).get("id")
-        user_id = query.get("from", {}).get("id", chat_id)
-        is_admin_user = self.is_admin(chat_id)
+        user_id = query.get("from", {}).get("id")
+        if not user_id or chat_id != user_id or message.get("chat", {}).get("type", "private") != "private":
+            return
+        is_admin_user = self.is_admin(user_id)
 
         self.answer_callback(query_id)
 
         if data == "menu_main":
             welcome = "🏠 <b>منوی اصلی ربات HyperDNS:</b>\n\nلطفاً یکی از بخش‌های زیر را انتخاب کنید:"
             self.send_message(chat_id, welcome, self.main_customer_keyboard(is_admin_user))
+
+        elif (data == "menu_buy" or data.startswith(("plan_", "pay_receipt_"))) and not (
+            PAYMENT_CARD_NUMBER or PAYMENT_CRYPTO_WALLET
+        ):
+            self.send_message(chat_id, "اطلاعات پرداخت هنوز توسط مدیر تنظیم نشده است.")
+            return
 
         elif data == "menu_buy":
             msg = (
@@ -597,12 +676,20 @@ class HyperDNSTelegramBot:
             self.send_message(chat_id, msg, self.plans_keyboard())
 
         elif data.startswith("plan_"):
-            plan_id = data.replace("plan_", "")
+            plan_id = data.removeprefix("plan_")
             plan = next((p for p in PLANS if p["id"] == plan_id), None)
             if not plan:
                 self.send_message(chat_id, "⚠️ پلان موردنظر یافت نشد.")
                 return
 
+            details = []
+            if PAYMENT_CARD_NUMBER:
+                details.append(f"• شماره کارت: <code>{html.escape(str(PAYMENT_CARD_NUMBER))}</code>")
+                if PAYMENT_CARD_HOLDER:
+                    details.append(f"• به نام: <b>{html.escape(str(PAYMENT_CARD_HOLDER))}</b>")
+            if PAYMENT_CRYPTO_WALLET:
+                details.append(f"• کیف پول تتر TRC20:\n<code>{html.escape(str(PAYMENT_CRYPTO_WALLET))}</code>")
+            payment_info = "\n".join(details)
             msg = (
                 f"💎 <b>{plan['name']}</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━\n"
@@ -612,15 +699,16 @@ class HyperDNSTelegramBot:
                 f"💳 <b>قیمت ریالی:</b> <b>{plan['price_toman']}</b>\n"
                 f"🪙 <b>قیمت کریپتو:</b> <b>{plan['price_crypto']}</b>\n\n"
                 f"📋 <b>اطلاعات واریز:</b>\n"
-                f"• شماره کارت: <code>{PAYMENT_CARD_NUMBER}</code>\n"
-                f"• به نام: <b>{PAYMENT_CARD_HOLDER}</b>\n"
-                f"• کیف پول تتر TRC20:\n<code>{PAYMENT_CRYPTO_WALLET}</code>\n\n"
+                f"{payment_info}\n\n"
                 f"پس از واریز، دکمهٔ «ثبت و ارسال رسید پرداخت» را در زیر بزنید:"
             )
             self.send_message(chat_id, msg, self.plan_payment_keyboard(plan_id))
 
         elif data.startswith("pay_receipt_"):
-            plan_id = data.replace("pay_receipt_", "")
+            plan_id = data.removeprefix("pay_receipt_")
+            if not any(p["id"] == plan_id for p in PLANS):
+                self.send_message(chat_id, "پلان انتخابی معتبر نیست.")
+                return
             self.store.set_state(user_id, f"waiting_receipt:{plan_id}")
             msg = (
                 f"📸 <b>ارسال رسید پرداخت:</b>\n\n"
@@ -660,15 +748,14 @@ class HyperDNSTelegramBot:
                 self.store.save()
 
                 status_data = self.api.get_status()
-                pub_ip = status_data.get("public_ip", "127.0.0.1")
                 card = (
                     f"🎁 <b>تبریک! اکانت تست رایگان {trial_days} روزه شما فعال شد:</b>\n\n" +
-                    self.format_client_card(client, pub_ip) +
+                    self.format_client_card(client, status_data) +
                     "\n<i>جهت تست، کافی است آدرس Primary DNS را در کنسول، سیستم یا مودم خود وارد فرمایید.</i>"
                 )
                 self.send_message(chat_id, card, self.main_customer_keyboard(is_admin_user))
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا در ساخت اکانت تست: {e}")
+                self.send_message(chat_id, f"❌ خطا در ساخت اکانت تست: {self._safe_error(e)}")
 
         elif data == "menu_mysub":
             client_id = self.store.data["user_clients"].get(str(user_id))
@@ -676,7 +763,7 @@ class HyperDNSTelegramBot:
                 msg = (
                     "ℹ️ <b>شما هنوز اکانت فعالی به ربات متصل نکرده‌اید!</b>\n\n"
                     "اگر اشتراک دارید، با دستور زیر آن را متصل کنید:\n"
-                    "<code>/link TOKEN_OR_UUID</code>\n\n"
+                    "<code>/link TOKEN REGISTER_SECRET</code>\n\n"
                     "یا اگر می‌خواهید تست کنید، دکمهٔ «اکانت تست رایگان» را بزنید."
                 )
                 self.send_message(chat_id, msg, self.main_customer_keyboard(is_admin_user))
@@ -684,10 +771,9 @@ class HyperDNSTelegramBot:
             try:
                 c = self.api.get_client(client_id)
                 status_data = self.api.get_status()
-                pub_ip = status_data.get("public_ip", "127.0.0.1")
-                self.send_message(chat_id, self.format_client_card(c, pub_ip), self.main_customer_keyboard(is_admin_user))
+                self.send_message(chat_id, self.format_client_card(c, status_data), self.main_customer_keyboard(is_admin_user))
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا در بازیابی اطلاعات اشتراک: {e}")
+                self.send_message(chat_id, f"❌ خطا در بازیابی اطلاعات اشتراک: {self._safe_error(e)}")
 
         elif data == "menu_update_ip":
             self.store.set_state(user_id, "waiting_ip")
@@ -761,7 +847,7 @@ class HyperDNSTelegramBot:
             msg = (
                 f"📞 <b>پشتیبانی و سوالات:</b>\n\n"
                 f"جهت راهنمایی، پیگیری سفارش، مشاوره و پشتیبانی فنی می‌توانید مستقیماً با ادمین در ارتباط باشید:\n\n"
-                f"👤 ادمین پشتیبانی: <b>{SUPPORT_ADMIN_USERNAME}</b>"
+                f"👤 ادمین پشتیبانی: <b>{html.escape(str(SUPPORT_ADMIN_USERNAME))}</b>"
             )
             self.send_message(chat_id, msg, self.main_customer_keyboard(is_admin_user))
 
@@ -786,7 +872,7 @@ class HyperDNSTelegramBot:
                 )
                 self.send_message(chat_id, msg, self.admin_keyboard())
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا: {e}")
+                self.send_message(chat_id, f"❌ خطا: {self._safe_error(e)}")
 
         elif data == "admin_clients" and is_admin_user:
             try:
@@ -794,12 +880,12 @@ class HyperDNSTelegramBot:
                 msg = f"👥 <b>تعداد کل مشترکین فعال: {len(clients)}</b>\n\n"
                 for c in clients[:10]:
                     name = html.escape(str(c.get('display_name') or c.get('name')))
-                    dev_cnt = len(c.get('allowed_ips', []))
+                    dev_cnt = len(c.get('allowed_ips') or [])
                     max_d = c.get('max_devices', 2)
-                    msg += f"• <b>{name}</b> (ID: <code>{c.get('id')}</code>) — {dev_cnt}/{max_d} دیوایس\n"
+                    msg += f"• <b>{name}</b> (ID: <code>{html.escape(str(c.get('id')))}</code>) — {dev_cnt}/{max_d} دیوایس\n"
                 self.send_message(chat_id, msg, self.admin_keyboard())
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا: {e}")
+                self.send_message(chat_id, f"❌ خطا: {self._safe_error(e)}")
 
         elif data == "admin_pending_orders" and is_admin_user:
             pending = [o for o in self.store.data["orders"].values() if o.get("status") == "pending"]
@@ -809,7 +895,7 @@ class HyperDNSTelegramBot:
             for o in pending:
                 admin_msg = (
                     f"📦 <b>سفارش:</b> <code>{o['order_id']}</code>\n"
-                    f"• کاربر: <code>{o['user_id']}</code> (@{o.get('username', '')})\n"
+                    f"• کاربر: <code>{o['user_id']}</code> (@{html.escape(str(o.get('username', '')))})\n"
                     f"• پلان: {o['plan_name']}\n"
                     f"• رسید: {html.escape(str(o.get('receipt', '')))}\n"
                 )
@@ -851,7 +937,6 @@ class HyperDNSTelegramBot:
                 self.store.save()
 
                 status_data = self.api.get_status()
-                pub_ip = status_data.get("public_ip", "127.0.0.1")
 
                 # Notify Admin
                 self.send_message(chat_id, f"✅ سفارش <code>{order_id}</code> تایید شد و اشتراک مشتری با موفقیت صادر گردید!")
@@ -859,11 +944,11 @@ class HyperDNSTelegramBot:
                 # Send credentials to customer
                 cust_card = (
                     "🎉 <b>سفارش شما تایید و اشتراک هوشمندتان فعال گردید!</b>\n\n" +
-                    self.format_client_card(client, pub_ip)
+                    self.format_client_card(client, status_data)
                 )
                 self.send_message(cust_chat, cust_card, self.main_customer_keyboard(False))
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا در صدور اکانت: {e}")
+                self.send_message(chat_id, f"❌ خطا در صدور اکانت: {self._safe_error(e)}")
 
         elif data.startswith("reject_") and is_admin_user:
             order_id = data.replace("reject_", "")
@@ -884,13 +969,13 @@ class HyperDNSTelegramBot:
                 else:
                     self.send_message(chat_id, "⚠️ خطا در پاکسازی کش.")
             except Exception as e:
-                self.send_message(chat_id, f"❌ خطا: {e}")
+                self.send_message(chat_id, f"❌ خطا: {self._safe_error(e)}")
 
     def run_poll_iteration(self):
         """Poll Telegram updates once (non-blocking testable loop)."""
         url = f"{self.api_url}/getUpdates?offset={self.last_update_id + 1}&timeout=1"
         try:
-            r = requests.get(url, timeout=5)
+            r = requests.get(url, timeout=5, allow_redirects=False)
             if r.status_code == 200:
                 data = r.json()
                 if data.get("ok"):
@@ -901,7 +986,7 @@ class HyperDNSTelegramBot:
                         elif "callback_query" in update:
                             self.process_callback_query(update["callback_query"])
         except Exception as e:
-            logger.debug(f"Polling update error (expected if network isolated): {e}")
+            logger.debug(f"Polling update error (expected if network isolated): {self._safe_error(e)}")
 
 
 def fetch_panel_config(api_base: str, api_key: str) -> dict:
@@ -910,17 +995,17 @@ def fetch_panel_config(api_base: str, api_key: str) -> dict:
     Returns the config dict on success, or empty dict on failure.
     Endpoint: GET /api/v2/config/telegram (API-key authenticated).
     """
-    url = f"{api_base.rstrip('/')}/config/telegram"
+    url = f"{validate_api_base(api_base)}/config/telegram"
     headers = {"X-API-Key": api_key, "Content-Type": "application/json"}
     try:
-        r = requests.get(url, headers=headers, timeout=10)
+        r = requests.get(url, headers=headers, timeout=10, allow_redirects=False)
         if r.status_code == 200:
             data = r.json()
             if data.get("success") and data.get("config"):
                 return data["config"]
-        logger.warning(f"Panel config fetch returned status {r.status_code}: {r.text[:200]}")
+        logger.warning("Panel configuration unavailable (HTTP %s)", r.status_code)
     except Exception as e:
-        logger.warning(f"Could not fetch config from panel API ({url}): {e}")
+        logger.warning("Could not fetch panel configuration")
     return {}
 
 
@@ -933,8 +1018,8 @@ if __name__ == "__main__":
 
     # Step 0: We always need the API base URL and API key from env to talk
     # to HyperDNS at all. These two cannot come from the panel.
-    api_base = os.getenv("HYPERDNS_API_BASE", "http://127.0.0.1:8080/api/v2").strip()
-    api_key = os.getenv("HYPERDNS_API_KEY", "").strip()
+    api_base = validate_api_base(require_env("HYPERDNS_API_BASE", HYPERDNS_API_BASE))
+    api_key = HYPERDNS_API_KEY.strip()
     if not api_key:
         sys.exit(
             "[FATAL] HYPERDNS_API_KEY is not set.\n"
@@ -1009,3 +1094,5 @@ if __name__ == "__main__":
             time.sleep(1)
     except KeyboardInterrupt:
         logger.info("Shut down by operator.")
+    finally:
+        bot.close()

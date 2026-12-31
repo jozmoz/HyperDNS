@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"jozmozdns/internal/core/matcher"
+	"jozmozdns/internal/database"
 )
 
 // rulesFullSave is a save of the shape the dashboard sends: every key present.
@@ -183,3 +184,30 @@ func TestConfigRulesGuards(t *testing.T) {
 	}
 }
 
+func TestRuleSavePreservesNamedPoliciesAndRejectsMalformedBatch(t *testing.T) {
+	ws, h, tok, cleanup := authedServer(t)
+	defer cleanup()
+	policy := database.Policy{Key: "custom_policy_studio", Category: "custom_policy", Enabled: true, Action: "PROXY", CustomDomains: []string{"studio.example.org"}}
+	if err := ws.db.SavePolicy(policy); err != nil {
+		t.Fatal(err)
+	}
+	if w := postJSON(t, h, "/api/config/rules", `{"enable_packages":true,"custom_direct":["keep.example.org"]}`, tok); w.Code != http.StatusOK {
+		t.Fatalf("save %d %s", w.Code, w.Body.String())
+	}
+	if action, _ := ws.matcher.Match("studio.example.org"); action != matcher.ActionProxy {
+		t.Fatalf("lost named policy: %v", action)
+	}
+	for _, body := range []string{`{"enable_packages":"false","custom_direct":[]}`, `{"enable_packages":false,"custom_direct":[123]}`} {
+		w := postJSON(t, h, "/api/config/rules", body, tok)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("invalid save %d %s", w.Code, w.Body.String())
+		}
+	}
+	if !ws.matcher.IsRuleEnabled("enable_packages") {
+		t.Fatal("invalid save changed live matcher")
+	}
+	p, err := ws.db.GetPolicy("custom_direct")
+	if err != nil || !slices.Equal(p.CustomDomains, []string{"keep.example.org"}) {
+		t.Fatalf("saved policy=%+v, err=%v", p, err)
+	}
+}

@@ -1,7 +1,19 @@
 package matcher
 
+const (
+	RuleMods      = "Game Mods (Modrinth, CurseForge, Nexus Mods)"
+	RulePackages  = "Package Registries (NuGet, RubyGems, Packagist, Dart)"
+	RuleInference = "AI APIs (Cohere, Fireworks, Cerebras)"
+)
+
 // Comprehensive policies for Gaming, Streaming, Developer Tools, and Security Filters
 var (
+	// Plain names also cover subdomains. Keep these optional services scoped
+	// to vendor zones and API hosts, leaving shared storage/CDNs alone.
+	PresetMods      = []string{"modrinth.com", "curseforge.com", "nexusmods.com"}
+	PresetPackages  = []string{"nuget.org", "rubygems.org", "packagist.org", "pub.dev"}
+	PresetInference = []string{"api.cohere.com", "api.fireworks.ai", "api.cerebras.ai"}
+
 	// --- GAMING POLICIES ---
 
 	// Riot Games: League of Legends, Valorant, Vanguard, Riot Client, Chat/Friends, Store/Banners, Wild Rift, TFT, LoR
@@ -653,8 +665,6 @@ var (
 		"*.googlevideo.com",
 		"youtu.be",
 		"*.youtu.be",
-		"gg.gg",
-		"*.gg.gg",
 	}
 
 	// AI assistants and platforms, beyond the OpenAI/Anthropic/HuggingFace trio
@@ -662,6 +672,8 @@ var (
 	// own domain: co-ownership (matcher's exactAlso/wildcardAlso) keeps
 	// overlapping names honest when both presets are on.
 	PresetAIAssistants = []string{
+		"openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com",
+		"anthropic.com", "claude.ai", "huggingface.co",
 		"copilot.microsoft.com",
 		"bing.com",
 		"*.bing.com",
@@ -687,7 +699,7 @@ var (
 		"*.midjourney.com",
 		"you.com",
 		"*.you.com",
-		"lechat.claude.com",
+		"chat.mistral.ai",
 		"claude.com",
 		"*.claude.com",
 		"sora.com",
@@ -757,8 +769,6 @@ var (
 		"*.antigravity.google.com",
 		"googleantigravity.com",
 		"*.googleantigravity.com",
-		"mr-antigravity.com",
-		"*.mr-antigravity.com",
 		"antigravity.googleapis.com",
 		"*.antigravity.googleapis.com",
 		"antigravity-pa.googleapis.com",
@@ -1599,34 +1609,37 @@ var (
 
 func GetAllPresets() map[string][]string {
 	return map[string][]string{
-		"Riot Games & Valorant":                                   PresetRiot,
-		"Epic Games & Fortnite":                                   PresetEpic,
-		"Steam & Valve (CS2, Dota 2, Deadlock)":                             PresetSteam,
-		"PUBG & Krafton":                                          PresetPUBG,
-		"Call of Duty & Activision":                               PresetCallOfDuty,
-		"Supercell (Clash & Brawl Stars)":                         PresetSupercell,
-		"Discord Voice & RTC":                                     PresetDiscord,
-		"EA & Origin (FC, Apex Legends)":                          PresetEA,
-		"Blizzard & Battle.net (WoW, Overwatch)":                  PresetBlizzard,
-		"Ubisoft & Rainbow Six":                                   PresetUbisoft,
-		"Rockstar Games & GTA V":                                  PresetRockstar,
-		"Xbox Live & Game Pass":                                   PresetXbox,
-		"PlayStation Network (PSN)":                               PresetPlayStation,
-		"Nintendo Switch & Network":                               PresetNintendo,
-		"Roblox Gaming Platform":                                  PresetRoblox,
-		"Tactical & Shooters Extra (Escape from Tarkov, Rust)":    PresetShootersExtra,
-		"Anime, Gacha & Eastern RPGs (Genshin, Honkai)":           PresetAnimeGachaMMO,
-		"Sports, Racing & Simulators (Forza, Rocket League)":      PresetSportsFightingRacing,
-		"Co-op, Survival & MMOs (Warframe, DayZ, ESO)":            PresetCoopSurvival,
-		"Platforms & Tools (GeForce NOW, GOG, GameLoop)":          PresetPlatformsExtra,
-		"Spotify Music":                                           PresetSpotify,
-		"SoundCloud Music":                                        PresetSoundCloud,
-		"Twitch Streaming":                                        PresetTwitch,
-		"Kick Streaming":                                          PresetKick,
-		"Google Services (Search, Gmail, YouTube)":                PresetGoogle,
+		RuleMods:                                               PresetMods,
+		RulePackages:                                           PresetPackages,
+		RuleInference:                                          PresetInference,
+		"Riot Games & Valorant":                                PresetRiot,
+		"Epic Games & Fortnite":                                PresetEpic,
+		"Steam & Valve (CS2, Dota 2, Deadlock)":                PresetSteam,
+		"PUBG & Krafton":                                       PresetPUBG,
+		"Call of Duty & Activision":                            PresetCallOfDuty,
+		"Supercell (Clash & Brawl Stars)":                      PresetSupercell,
+		"Discord Voice & RTC":                                  PresetDiscord,
+		"EA & Origin (FC, Apex Legends)":                       PresetEA,
+		"Blizzard & Battle.net (WoW, Overwatch)":               PresetBlizzard,
+		"Ubisoft & Rainbow Six":                                PresetUbisoft,
+		"Rockstar Games & GTA V":                               PresetRockstar,
+		"Xbox Live & Game Pass":                                PresetXbox,
+		"PlayStation Network (PSN)":                            PresetPlayStation,
+		"Nintendo Switch & Network":                            PresetNintendo,
+		"Roblox Gaming Platform":                               PresetRoblox,
+		"Tactical & Shooters Extra (Escape from Tarkov, Rust)": PresetShootersExtra,
+		"Anime, Gacha & Eastern RPGs (Genshin, Honkai)":        PresetAnimeGachaMMO,
+		"Sports, Racing & Simulators (Forza, Rocket League)":   PresetSportsFightingRacing,
+		"Co-op, Survival & MMOs (Warframe, DayZ, ESO)":         PresetCoopSurvival,
+		"Platforms & Tools (GeForce NOW, GOG, GameLoop)":       PresetPlatformsExtra,
+		"Spotify Music":                                        PresetSpotify,
+		"SoundCloud Music":                                     PresetSoundCloud,
+		"Twitch Streaming":                                     PresetTwitch,
+		"Kick Streaming":                                       PresetKick,
+		"Google Services (Search, Gmail, YouTube)":             PresetGoogle,
 		"AI Assistants & Platforms (Antigravity, AI Studio, Flow, Gemini, Copilot)": PresetAIAssistants,
-		"Social & Messaging (X, Instagram, Telegram)":             PresetSocial,
-		"Developer 403 Bypass (Docker, AWS, npm, OpenAI)":         PresetDev403,
+		"Social & Messaging (X, Instagram, Telegram)":                               PresetSocial,
+		"Developer 403 Bypass (Docker, AWS, npm, OpenAI)":                           PresetDev403,
 		// Not a proxy category. rebuildPresetsLocked routes this one into the veto
 		// index instead — see downloads.go. It is listed here because PresetRuleKeys
 		// and this map are asserted against each other in both directions, and because
@@ -1636,4 +1649,3 @@ func GetAllPresets() map[string][]string {
 		"FamilySafe Protection":      PresetFamilySafe,
 	}
 }
-

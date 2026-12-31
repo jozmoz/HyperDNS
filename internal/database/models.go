@@ -89,7 +89,7 @@ type Policy struct {
 	Name          string   `json:"name"`     // e.g. "Riot Games & Valorant"
 	Category      string   `json:"category"` // "gaming", "streaming", "dev", "custom", "custom_policy"
 	Enabled       bool     `json:"enabled"`
-	CustomDomains []string `json:"custom_domains"` // for custom rules
+	CustomDomains []string `json:"custom_domains"`   // for custom rules
 	Action        string   `json:"action,omitempty"` // "PROXY", "DIRECT", "BLOCK"
 }
 
@@ -354,5 +354,3 @@ func DefaultTelegramSettings() *TelegramSettings {
 		MonthlyPriceToman: "120,000 تومان",
 	}
 }
-
-

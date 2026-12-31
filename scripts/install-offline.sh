@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# JozmozDNS — 100% Offline Standalone Installer
-# Works with ZERO internet connection using pre-packaged binary & assets.
+# JozmozDNS — Bundled Linux Installer
+# Uses the bundled binary and assets. Public TLS issuance still needs connectivity.
 # Supported OS: Ubuntu 20.04+, Debian 11+, CentOS/RHEL/Alma/Rocky 8+
 # ==============================================================================
 
@@ -31,7 +31,7 @@ echo "  ██╔══██║  ╚██╔╝  ██╔═══╝ ██�
 echo "  ██║  ██║   ██║   ██║     ███████╗██║  ██║██████╔╝██║ ╚████║███████║"
 echo "  ╚═╝  ╚═╝   ╚═╝   ╚═╝     ╚══════╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═══╝╚══════╝"
 echo -e "       ${PURPLE}⚡ Standalone Low-Latency SmartDNS & Anti-Sanction Gaming Gateway ⚡${NC}"
-echo -e "       ${YELLOW}Package: 100% OFFLINE INSTALLER · Single Binary · Go 1.26 · OWASP Hardened${NC}"
+echo -e "       ${YELLOW}Package: BUNDLED INSTALLER · Single Binary · Go 1.26 · OWASP Hardened${NC}"
 echo ""
 
 if [ "$EUID" -ne 0 ]; then
@@ -41,6 +41,9 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="/opt/JozmozDNS"
+JozmozDNS_DOMAIN="${JOZMOZDNS_DOMAIN:-${JozmozDNS_DOMAIN:-}}"
+JozmozDNS_EMAIL="${JOZMOZDNS_EMAIL:-${JozmozDNS_EMAIL:-}}"
+JozmozDNS_FRESH="${JOZMOZDNS_FRESH:-${JozmozDNS_FRESH:-0}}"
 
 # ==============================================================================
 # PUBLIC IP DETECTION (used by the domain prompt and the closing banner)
@@ -51,7 +54,7 @@ INSTALL_DIR="/opt/JozmozDNS"
 PUBLIC_IP=""
 for _ip_ep in https://api.ipify.org https://ifconfig.me/ip https://icanhazip.com https://checkip.amazonaws.com; do
     _ip_val=$(curl -fsS --connect-timeout 3 --max-time 5 "${_ip_ep}" 2>/dev/null | tr -d '[:space:]')
-    if [ -n "${_ip_val}" ]; then
+    if [[ "$_ip_val" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
         PUBLIC_IP="${_ip_val}"
         break
     fi
@@ -93,6 +96,9 @@ elif [ -f "./JozmozDNS-linux" ]; then
     SRC_BIN="./JozmozDNS-linux"
 fi
 
+if [ -z "$SRC_BIN" ] && [ -f "$SCRIPT_DIR/../jozmozdns-linux" ]; then
+    SRC_BIN="$SCRIPT_DIR/../jozmozdns-linux"
+fi
 if [ -z "${SRC_BIN}" ]; then
     echo -e "${RED}[Error] Offline binary 'JozmozDNS' not found in current directory!${NC}"
     echo -e "Please ensure you have extracted all files from the offline package."
@@ -101,13 +107,30 @@ fi
 
 echo -e "  ${GREEN}✓ Found offline binary: ${SRC_BIN}${NC}"
 
-install -d -o root -g root -m 0755 "${INSTALL_DIR}"
-install -d -o root -g root -m 0700 "${INSTALL_DIR}/certs"
+if [ "$(head -c 4 "$SRC_BIN")" != $'\x7fELF' ]; then
+    echo "Invalid Linux binary in the bundle." >&2
+    exit 1
+fi
+if [ ! -s "$SCRIPT_DIR/config.example.json" ] && [ ! -s ./config.example.json ]; then
+    echo "Missing config.example.json. Extract the complete bundle." >&2
+    exit 1
+fi
+if [ -L "$INSTALL_DIR" ]; then
+    echo "Refusing to replace an installation through a symbolic link." >&2
+    exit 1
+fi
 
 # ==============================================================================
+# Leave unrelated services running. Only an actual port conflict matters.
+if command -v ss >/dev/null 2>&1 && ss -H -lntup 'sport = :53' 2>/dev/null |
+    grep -Ev 'systemd-resolve|[Jj]ozmoz[Dd][Nn][Ss]|[Hh]yper[Dd][Nn][Ss]' | grep -q .; then
+    echo "Another DNS listener is using port 53. Resolve the conflict before installing." >&2
+    exit 1
+fi
+
 # SAFE INSTALL: every run of this installer produces a completely fresh
 # install. An existing installation is archived to /root (that archive is the
-# only copy of the old data — the old database is not v2-compatible), then
+# recovery copy, in addition to the relocated installation), then
 # REPLACED, and every step below runs from the beginning: fresh config, fresh
 # credentials, fresh admin path, fresh certificates. No upgrade path, no
 # half-migrated state — that is what "safe" means here: the installer can
@@ -131,29 +154,6 @@ if [ -f "${INSTALL_DIR}/JozmozDNS" ] || [ -f "${INSTALL_DIR}/config.json" ] || [
     echo -e "${YELLOW}\u2514${NC}"
     echo ""
 
-    # Archive the WHOLE install tree to /root — outside /opt/JozmozDNS, so it
-    # survives the wipe below. data.db + master.key + config.json + certs are
-    # one unit; the archive keeps them together. 600 on the archive: it holds
-    # master.key and plaintext credentials.
-    if systemctl is-active --quiet JozmozDNS 2>/dev/null; then
-        echo -e "  ${CYAN}Gracefully stopping the running service...${NC}"
-        systemctl stop JozmozDNS || true
-    fi
-
-    ARCHIVE="/root/JozmozDNS-preinstall-$(date +%Y%m%d_%H%M%S).tar.gz"
-    tar czf "${ARCHIVE}" -C / opt/JozmozDNS 2>/dev/null || true
-    chmod 600 "${ARCHIVE}" 2>/dev/null || true
-    if [ -s "${ARCHIVE}" ]; then
-        echo -e "  ${GREEN}\u2713 Previous install archived to: ${ARCHIVE}${NC}"
-        echo -e "  ${GREEN}  archive sha256: $(sha256sum "${ARCHIVE}" | awk '{print $1}')${NC}"
-        echo -e "  ${YELLOW}  This is the ONLY copy of the old data once this installer finishes.${NC}"
-    else
-        echo -e "  ${RED}✗ ARCHIVE FAILED — ${ARCHIVE} is empty or missing.${NC}"
-        echo -e "  ${RED}  The old install was NOT touched and will NOT be wiped.${NC}"
-        echo -e "  ${RED}  Free space in /root (or investigate the tar error) and re-run.${NC}"
-        exit 1
-    fi
-
     # The wipe is destructive and must never happen silently: an interactive
     # run types FRESH, an unattended run (piped stdin) sets JozmozDNS_FRESH=1.
     if [ "${JozmozDNS_FRESH:-0}" = "1" ]; then
@@ -161,7 +161,7 @@ if [ -f "${INSTALL_DIR}/JozmozDNS" ] || [ -f "${INSTALL_DIR}/config.json" ] || [
     elif [ -t 0 ]; then
         printf "%b" "${YELLOW}Type ${RED}FRESH${YELLOW} to wipe the existing install and reinstall: ${NC}"
         read -r CONFIRM
-        [ "${CONFIRM}" = "FRESH" ] || { echo -e "  ${YELLOW}Cancelled — the existing install is untouched (archive kept).${NC}"; exit 0; }
+        [ "${CONFIRM}" = "FRESH" ] || { echo -e "  ${YELLOW}Cancelled — the existing install is untouched .${NC}"; exit 0; }
     else
         echo -e "  ${RED}\u2717 Non-interactive run detected and JozmozDNS_FRESH=1 is not set.${NC}"
         echo -e "  ${RED}  Refusing to wipe an existing install silently. Re-run with:${NC}"
@@ -169,8 +169,31 @@ if [ -f "${INSTALL_DIR}/JozmozDNS" ] || [ -f "${INSTALL_DIR}/config.json" ] || [
         exit 1
     fi
 
-    rm -rf "${INSTALL_DIR}"
-    echo -e "  ${GREEN}\u2713 Previous install fully removed — installing from scratch${NC}"
+    # Archive the WHOLE install tree to /root — outside /opt/JozmozDNS, so it
+    # survives the wipe below. data.db + master.key + config.json + certs are
+    # one unit; the archive keeps them together. 600 on the archive: it holds
+    # master.key and plaintext credentials.
+    if systemctl is-active --quiet JozmozDNS 2>/dev/null; then
+        echo -e "  ${CYAN}Gracefully stopping the running service...${NC}"
+        systemctl stop JozmozDNS
+    fi
+
+    ARCHIVE=$(mktemp "/root/JozmozDNS-preinstall-$(date +%Y%m%d_%H%M%S)-XXXXXXXX.tar.gz")
+    if tar czf "$ARCHIVE" -C / opt/JozmozDNS && tar tzf "$ARCHIVE" >/dev/null; then
+        echo -e "  ${GREEN}\u2713 Previous install archived to: ${ARCHIVE}${NC}"
+        echo -e "  ${GREEN}  archive sha256: $(sha256sum "${ARCHIVE}" | awk '{print $1}')${NC}"
+        echo -e "  ${YELLOW}  Keep this backup private.${NC}"
+    else
+        echo -e "  ${RED}✗ ARCHIVE FAILED — ${ARCHIVE} is empty or missing.${NC}"
+        echo -e "  ${RED}  The old install was NOT touched and will NOT be wiped.${NC}"
+        echo -e "  ${RED}  Free space in /root (or investigate the tar error) and re-run.${NC}"
+        exit 1
+    fi
+
+    previous=$(mktemp -d /opt/JozmozDNS-previous.XXXXXXXX)
+    mv -T "$INSTALL_DIR" "$previous/install"
+    echo "Previous installation retained at $previous/install"
+    echo -e "  ${GREEN}\u2713 Previous install archived and moved aside — installing from scratch${NC}"
 fi
 
 # The wipe above may have taken the whole tree with it; the directories the
@@ -183,6 +206,7 @@ cp -f "${SRC_BIN}" "${INSTALL_DIR}/JozmozDNS.new"
 chmod +x "${INSTALL_DIR}/JozmozDNS.new"
 mv -f "${INSTALL_DIR}/JozmozDNS.new" "${INSTALL_DIR}/JozmozDNS"
 ln -sf "${INSTALL_DIR}/JozmozDNS" /usr/local/bin/jmdns
+ln -sf "${INSTALL_DIR}/JozmozDNS" /usr/local/bin/jdns
 
 
 install -d -o root -g root -m 0755 "${INSTALL_DIR}/scripts"
@@ -221,7 +245,7 @@ elif [ ! -f "${INSTALL_DIR}/config.json" ] && [ -f "./config.example.json" ]; th
 fi
 
 if [ -n "${FRESH_CONFIG_SOURCE}" ]; then
-    cp -f "${FRESH_CONFIG_SOURCE}" "${INSTALL_DIR}/config.json"
+    install -m 600 "${FRESH_CONFIG_SOURCE}" "${INSTALL_DIR}/config.json"
 
     # config.example.json is a public template, so its placeholder credentials are
     # public too. Replace them with per-install random values before the daemon
@@ -315,45 +339,19 @@ EOF
     rm -f /etc/resolv.conf
     printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\noptions timeout:2 attempts:2\n' > /etc/resolv.conf
 
-    # Stop any conflicting standalone DNS services
-    for d_svc in bind9 named dnsmasq unbound pdns pdns-recursor; do
-        if systemctl is-active --quiet "$d_svc" 2>/dev/null; then
-            systemctl stop "$d_svc" 2>/dev/null || true
-            systemctl disable "$d_svc" 2>/dev/null || true
-        fi
-    done
-    if command -v fuser >/dev/null 2>&1; then
-        fuser -k 53/udp 2>/dev/null || true
-        fuser -k 53/tcp 2>/dev/null || true
-    fi
-
-    echo -e "  ${GREEN}✓ Port 53 released successfully!${NC}"
     echo -e "  ${CYAN}  Previous resolver configuration recorded for uninstall.${NC}"
-else
-    # Even if systemd-resolved was inactive, stop any competing DNS services
-    for d_svc in bind9 named dnsmasq unbound pdns pdns-recursor; do
-        if systemctl is-active --quiet "$d_svc" 2>/dev/null; then
-            systemctl stop "$d_svc" 2>/dev/null || true
-            systemctl disable "$d_svc" 2>/dev/null || true
-        fi
-    done
-    if command -v fuser >/dev/null 2>&1; then
-        fuser -k 53/udp 2>/dev/null || true
-        fuser -k 53/tcp 2>/dev/null || true
-    fi
-    echo -e "  ${GREEN}✓ Port 53 is clear.${NC}"
 fi
 
 # ==============================================================================
 # STEP 3: FIREWALL RULES CONFIGURATION
 # ==============================================================================
 echo -e "${CYAN}${BOLD}[3/6] Configuring Firewall Rules for Gaming & DNS...${NC}"
-PORTS=(53 80 443 853 2099 5222 5223 8393 8443)
+PORTS=(53 80 443 853 2099 5222 5223 8393 9443)
 # The panel's port joins the fixed set when this install chose one at random
 # (v2.2.0). An upgrade with no PANEL_PORT (or the default 8080, already in the
 # installed set from before) adds nothing. The rule is recorded like the
 # others, so the uninstaller removes exactly what it opened.
-if [ -n "${PANEL_PORT:-}" ] && [ "${PANEL_PORT}" != "8080" ]; then
+if [ -n "${PANEL_PORT:-}" ]; then
     PORTS+=("${PANEL_PORT}")
 fi
 
@@ -514,7 +512,11 @@ fi
 
 if [ -f "${INSTALL_DIR}/config.json" ]; then
     sed -i "s/\"domain\": .*/\"domain\": \"${USER_DOMAIN}\",/" "${INSTALL_DIR}/config.json" || true
-    sed -i "s/\"email\": .*/\"email\": \"${USER_EMAIL}\",/" "${INSTALL_DIR}/config.json" || true
+    if [[ "$USER_EMAIL" == *[!a-zA-Z0-9@._+-]* ]]; then
+        echo "Unsupported certificate email address." >&2
+        exit 1
+    fi
+    sed -i "s/\"email\": .*/\"email\": \"${USER_EMAIL}\",/" "${INSTALL_DIR}/config.json"
     sed -i "s/\"auto_cert\": .*/\"auto_cert\": true,/" "${INSTALL_DIR}/config.json" || true
 fi
 IS_HTTPS=true
@@ -559,7 +561,7 @@ echo -e "${CYAN}${BOLD}[5/6] Creating & Starting Systemd Background Service...${
 cat << 'EOF' > /etc/systemd/system/JozmozDNS.service
 [Unit]
 Description=JozmozDNS — Standalone SmartDNS & Gaming Gateway
-Documentation=https://github.com/IzumiRain/JozmozDNS
+Documentation=https://github.com/jozmoz/HyperDNS
 After=network.target network-online.target
 Wants=network-online.target
 
@@ -655,8 +657,9 @@ ADMIN_PATH=""
 PANEL_PORT_LIVE=""
 for _ in 1 2 3 4 5; do
     _JOURNAL=$(journalctl -u JozmozDNS --no-pager -n 120 2>/dev/null)
-    ADMIN_PATH=$(printf '%s' "${_JOURNAL}" | grep -oE "/[0-9a-f]{16}/dash/login" | tail -1 | cut -d'/' -f2)
-    PANEL_PORT_LIVE=$(printf '%s' "${_JOURNAL}" | grep -oE "Dashboard : https://0\.0\.0\.0:[0-9]+/" | grep -oE "[0-9]+" | tail -1)
+    _url=$(printf '%s\n' "$_JOURNAL" | grep -oE 'https://[^ /<>]+/[0-9a-f]{16}/(dash/|login)' | tail -1)
+    ADMIN_PATH=$(printf '%s' "$_url" | cut -d/ -f4)
+    PANEL_PORT_LIVE=$(printf '%s' "$_url" | sed -nE 's|https://[^/]+:([0-9]+)/.*|\1|p')
     [ -n "$ADMIN_PATH" ] && [ -n "$PANEL_PORT_LIVE" ] && break
     sleep 1
 done
@@ -665,7 +668,7 @@ if [ -z "$PANEL_PORT_LIVE" ]; then
     # once per boot and an upgrade may have missed it in the window above.
     PANEL_PORT_LIVE=$(python3 -c "import json;print(json.load(open('${INSTALL_DIR}/config.json'))['server'].get('web_port',''))" 2>/dev/null || true)
 fi
-[ -n "$PANEL_PORT_LIVE" ] && [ -n "${PANEL_PORT:-}" ] && PANEL_PORT="${PANEL_PORT_LIVE}"
+[ -n "$PANEL_PORT_LIVE" ] && PANEL_PORT="${PANEL_PORT_LIVE}"
 
 # End-to-end HTTPS health gate. Everything below is verified against the real
 # listener with the system trust store — no -k, no shortcuts. A 000 from curl
@@ -675,7 +678,7 @@ HEALTH_OK=true
 HEALTH_DETAIL=""
 if [ "$IS_HTTPS" = true ] && [ -n "$USER_DOMAIN" ] && [ -n "$ADMIN_PATH" ] && [ -n "$PANEL_PORT_LIVE" ]; then
     _resolve="--resolve ${USER_DOMAIN}:${PANEL_PORT_LIVE}:127.0.0.1"
-    for _probe in "dash:${ADMIN_PATH}/dash/" "css:${ADMIN_PATH}/css/tailwind.purged.css" "js:${ADMIN_PATH}/js/app.js"; do
+    for _probe in "login:${ADMIN_PATH}/login" "css:${ADMIN_PATH}/css/tailwind.purged.css" "js:${ADMIN_PATH}/js/app.js"; do
         _name="${_probe%%:*}"
         _path="${_probe#*:}"
         _code=$(curl -sS ${_resolve} --connect-timeout 4 --max-time 8 -o /dev/null -w '%{http_code}' "https://${USER_DOMAIN}:${PANEL_PORT_LIVE}/${_path}" 2>/dev/null || echo 000)
@@ -688,8 +691,10 @@ if [ "$IS_HTTPS" = true ] && [ -n "$USER_DOMAIN" ] && [ -n "$ADMIN_PATH" ] && [ 
         fi
     done
 elif [ "$IS_HTTPS" = true ] && [ -n "$USER_DOMAIN" ] && [ -z "$PANEL_PORT_LIVE" ]; then
+    HEALTH_OK=false
     echo -e "  ${YELLOW}⚠ Could not read the panel port from the journal — skipping the URL probes.${NC}"
 elif [ "$IS_HTTPS" = true ] && [ -n "$USER_DOMAIN" ]; then
+    HEALTH_OK=false
     echo -e "  ${YELLOW}⚠ Could not read the admin path from the journal — skipping the URL probes.${NC}"
 fi
 
@@ -713,18 +718,19 @@ echo ""
 
 if [ "$IS_HTTPS" = true ] && [ -n "$USER_DOMAIN" ]; then
     if [ -n "$ADMIN_PATH" ]; then
-        echo -e "  ${BOLD}?? Web Dashboard (HTTPS):${NC}  ${CYAN}https://${USER_DOMAIN}:${PANEL_PORT:-8443}/${ADMIN_PATH}/dash/${NC}"
-        echo -e "  ${BOLD}?? Hidden admin path:${NC}      ${YELLOW}${ADMIN_PATH}${NC}  ${YELLOW}(recovered: journalctl -u JozmozDNS | grep 'admin panel path')${NC}"
+        echo -e "  ${BOLD}Web Dashboard (HTTPS):${NC}  ${CYAN}https://${USER_DOMAIN}:${PANEL_PORT:-8080}/${ADMIN_PATH}/dash/${NC}"
+        echo -e "  ${BOLD}Hidden admin path:${NC}      ${YELLOW}${ADMIN_PATH}${NC}  ${YELLOW}(recovered: journalctl -u JozmozDNS | grep 'admin panel path')${NC}"
     else
-        echo -e "  ${BOLD}?? Web Dashboard (HTTPS):${NC}  ${CYAN}https://${USER_DOMAIN}:${PANEL_PORT:-8443}/<admin-path>/dash/${NC}"
-        echo -e "  ${BOLD}?? Hidden admin path:${NC}      read it with: ${YELLOW}journalctl -u JozmozDNS | grep 'admin panel path'${NC}"
+        echo -e "  ${BOLD}Web Dashboard (HTTPS):${NC}  ${CYAN}https://${USER_DOMAIN}:${PANEL_PORT:-8080}/<admin-path>/dash/${NC}"
+        echo -e "  ${BOLD}Hidden admin path:${NC}      read it with: ${YELLOW}journalctl -u JozmozDNS | grep 'admin panel path'${NC}"
     fi
-    echo -e "  ${BOLD}?? Private DNS (DoT):${NC}      ${CYAN}${USER_DOMAIN}:853${NC}"
-    echo -e "  ${BOLD}?? DNS-over-HTTPS (DoH):${NC}   ${CYAN}https://${USER_DOMAIN}:8443/dns-query${NC}"
+    echo -e "  ${BOLD}Private DNS (DoT):${NC}      ${CYAN}${USER_DOMAIN}:853${NC}"
+    _doh_port=$(sed -nE 's/.*"doh_port":[[:space:]]*([0-9]+).*/\1/p' "$INSTALL_DIR/config.json" | head -1)
+    echo -e "  ${BOLD}DNS-over-HTTPS (DoH):${NC}   ${CYAN}https://${USER_DOMAIN}:${_doh_port:-9443}/dns-query${NC}"
 else
     _display_port="${PANEL_PORT:-8080}"
-    echo -e "  ${BOLD}?? Web Dashboard:${NC}          ${CYAN}bound to 127.0.0.1:${_display_port} ONLY (no domain configured)${NC}"
-    echo -e "  ${BOLD}?? Reach it via tunnel:${NC}    ${CYAN}ssh -L ${_display_port}:127.0.0.1:${_display_port} root@${PUBLIC_IP}${NC} then open http://127.0.0.1:${_display_port}/<admin-path>/dash/"
+    echo -e "  ${BOLD}Web Dashboard:${NC}          ${CYAN}bound to 127.0.0.1:${_display_port} ONLY (no domain configured)${NC}"
+    echo -e "  ${BOLD}Reach it via tunnel:${NC}    ${CYAN}ssh -L ${_display_port}:127.0.0.1:${_display_port} root@${PUBLIC_IP}${NC} then open http://127.0.0.1:${_display_port}/<admin-path>/dash/"
     echo -e "${YELLOW}  ??  Panel is NOT exposed publicly without a domain+HTTPS - by design.${NC}"
 fi
 

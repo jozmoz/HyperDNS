@@ -222,4 +222,3 @@ func (s *SessionManager) cleanupLoop() {
 		}
 	}
 }
-

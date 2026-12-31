@@ -316,4 +316,3 @@ func TestServerShutdownIsBoundedAndRemovesOwnedPath(t *testing.T) {
 		t.Fatalf("owned socket remains after shutdown: %v", err)
 	}
 }
-

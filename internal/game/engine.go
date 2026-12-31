@@ -417,5 +417,3 @@ func (e *Engine) UpdateGameCategoryPolicy(gameID string, category DomainCategory
 
 	return e.SaveGameProfile(*p, actor)
 }
-
-

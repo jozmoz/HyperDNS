@@ -157,4 +157,3 @@ func minAnswerTTL(msg *dns.Msg) uint32 {
 	}
 	return ttl
 }
-

@@ -203,4 +203,3 @@ func peerLeafCN(t *testing.T, port int, _ string) string {
 	}
 	return certs[0].Subject.CommonName
 }
-

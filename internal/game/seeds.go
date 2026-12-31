@@ -580,5 +580,3 @@ func DefaultSeedRouteNodes() []RouteNode {
 		},
 	}
 }
-
-

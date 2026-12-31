@@ -301,4 +301,3 @@ func TestSSERefusesAWriterItCannotFlush(t *testing.T) {
 	// with subscribers that were never served.
 	awaitSubscribers(t, s, 0)
 }
-

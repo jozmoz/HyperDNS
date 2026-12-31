@@ -258,4 +258,3 @@ func TestPushQueryLogSplitsCachedFromUncached(t *testing.T) {
 			again.Latency.Count, st.Latency.Count)
 	}
 }
-

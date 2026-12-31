@@ -162,4 +162,3 @@ func TestWriteClientErrorWritesBothHalves(t *testing.T) {
 		t.Errorf("the refused address is missing from the message: %q", payload["error"])
 	}
 }
-

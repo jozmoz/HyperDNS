@@ -354,4 +354,3 @@ func TestOpenValidatesThenMigratesExistingStore(t *testing.T) {
 		t.Fatalf("valid legacy setting was not migrated: %q", raw)
 	}
 }
-

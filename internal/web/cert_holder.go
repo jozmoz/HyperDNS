@@ -107,4 +107,3 @@ func (ws *WebServer) SetDOTCertHolder(h *certHolder, rebind func(src *certHolder
 	ws.dotCertHolder = h
 	ws.dnsRebind = rebind
 }
-

@@ -234,4 +234,3 @@ func TestStylesheetFetchesNoWebfontsTheCSPWouldRefuse(t *testing.T) {
 		}
 	}
 }
-

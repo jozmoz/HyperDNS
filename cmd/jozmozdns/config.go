@@ -15,6 +15,7 @@ import (
 
 	"jozmozdns/internal/core/matcher"
 	"jozmozdns/internal/database"
+	internalWeb "jozmozdns/internal/web"
 )
 
 // sniProxyFile mirrors the SNI proxy block of config.json.
@@ -271,7 +272,7 @@ func applyConfigFile(path string, server *database.ServerSettings, dns *database
 
 // applyRulesFromConfig applies rule toggles from a config file's "rules" block
 // into the matcher. Only keys we understand are applied (e.g. enable_riot).
-func applyRulesFromConfig(path string, m *matcher.Matcher) {
+func applyRulesFromConfig(path string, m *matcher.Matcher, freshDB *database.DB) {
 	if path == "" || m == nil {
 		return
 	}
@@ -282,6 +283,26 @@ func applyRulesFromConfig(path string, m *matcher.Matcher) {
 	var cfg fileConfig
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return
+	}
+	// Older installs shipped with example custom entries that were never
+	// applied. Import custom rules only when creating a new database.
+	if freshDB != nil {
+		var policies []database.Policy
+		for key, val := range cfg.Rules {
+			p, err := internalWeb.ParseCustomRule(key, val)
+			if err != nil {
+				log.Printf("[Main] Ignoring invalid %s in rules: %v", key, err)
+				continue
+			}
+			if len(p.CustomDomains) > 0 {
+				policies = append(policies, p)
+			}
+		}
+		if len(policies) > 0 {
+			if err := freshDB.SavePolicies(policies); err != nil {
+				log.Fatalf("[Main] Saving initial custom policies: %v", err)
+			}
+		}
 	}
 	applied := 0
 	for key, val := range cfg.Rules {
@@ -300,4 +321,3 @@ func applyRulesFromConfig(path string, m *matcher.Matcher) {
 		log.Printf("[Main] Applied %d rule toggles from config file %s", applied, path)
 	}
 }
-

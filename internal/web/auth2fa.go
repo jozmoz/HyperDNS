@@ -319,14 +319,6 @@ func (ws *WebServer) handleLDAPSettings(w http.ResponseWriter, r *http.Request) 
 	serverURL := str("ldap_server_url")
 	mode := str("ldap_login_mode")
 
-	// Validate the URL shape before anything persists. Only ldap:// and
-	// ldaps:// are accepted: a bare host:port would silently dial cleartext
-	// with no way for the operator to tell, which is exactly the failure the
-	// plan calls out.
-	if serverURL != "" && !strings.HasPrefix(serverURL, "ldap://") && !strings.HasPrefix(serverURL, "ldaps://") {
-		httpx.WriteJSONError(w, http.StatusBadRequest, "the LDAP server URL must start with ldap:// or ldaps://")
-		return
-	}
 	switch mode {
 	case "local", "ldap", "both", "":
 		mode = strings.TrimSpace(mode)
@@ -341,6 +333,15 @@ func (ws *WebServer) handleLDAPSettings(w http.ResponseWriter, r *http.Request) 
 	bindPassword := body.Get("ldap_bind_password")
 	if bindPassword == "" {
 		bindPassword = ws.storedBindPassword()
+	}
+	cfg := auth.LDAPConfig{ServerURL: serverURL, BaseDN: str("ldap_base_dn"), BindDN: str("ldap_bind_dn"), BindPassword: bindPassword, UserAttr: str("ldap_user_attr")}
+	if err := cfg.Validate(); err != nil {
+		httpx.WriteJSONError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if enabled && !cfg.Configured() {
+		httpx.WriteJSONError(w, http.StatusBadRequest, "LDAP requires a server URL and base DN")
+		return
 	}
 
 	if err := ws.authSettings.SetLDAP(
@@ -375,4 +376,3 @@ func (ws *WebServer) storedBindPassword() string {
 	_ = snap // the snapshot deliberately cannot carry it; read under the record
 	return ws.authSettings.StoredBindPassword()
 }
-

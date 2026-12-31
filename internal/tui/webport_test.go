@@ -278,4 +278,3 @@ func TestProbeBindCoercesAnEmptyHost(t *testing.T) {
 		t.Errorf("probeBind(\"\", %d) reported free while a wildcard listener holds it", port)
 	}
 }
-

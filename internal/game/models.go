@@ -40,9 +40,9 @@ const (
 type LearningMode string
 
 const (
-	ModeObserve    LearningMode = "observe"
-	ModeRecommend  LearningMode = "recommend"
-	ModeAutoApply  LearningMode = "auto-apply"
+	ModeObserve   LearningMode = "observe"
+	ModeRecommend LearningMode = "recommend"
+	ModeAutoApply LearningMode = "auto-apply"
 )
 
 // NodeHealthStatus represents the connectivity state of a VPS node.
@@ -82,22 +82,22 @@ type GameProfile struct {
 
 // DomainRecord holds details about a domain inside a Game Profile.
 type DomainRecord struct {
-	Hostname         string         `json:"hostname"`
-	GameID           string         `json:"game_id"`
-	Publisher        string         `json:"publisher"`
-	Category         DomainCategory `json:"category"`
-	Policy           PolicyAction   `json:"policy"`
-	ConfidenceScore  int            `json:"confidence_score"`
-	Status           CandidateStatus`json:"status"`
-	Evidence         []string       `json:"evidence"`
-	FirstSeen        time.Time      `json:"first_seen"`
-	LastSeen         time.Time      `json:"last_seen"`
-	ObservationCount uint64         `json:"observation_count"`
-	LastResolvedIPs  []string       `json:"last_resolved_ips"`
-	LastTTL          uint32         `json:"last_ttl"`
-	CreatedBy        string         `json:"created_by"`
-	UpdatedAt        time.Time      `json:"updated_at"`
-	Enabled          bool           `json:"enabled"`
+	Hostname         string          `json:"hostname"`
+	GameID           string          `json:"game_id"`
+	Publisher        string          `json:"publisher"`
+	Category         DomainCategory  `json:"category"`
+	Policy           PolicyAction    `json:"policy"`
+	ConfidenceScore  int             `json:"confidence_score"`
+	Status           CandidateStatus `json:"status"`
+	Evidence         []string        `json:"evidence"`
+	FirstSeen        time.Time       `json:"first_seen"`
+	LastSeen         time.Time       `json:"last_seen"`
+	ObservationCount uint64          `json:"observation_count"`
+	LastResolvedIPs  []string        `json:"last_resolved_ips"`
+	LastTTL          uint32          `json:"last_ttl"`
+	CreatedBy        string          `json:"created_by"`
+	UpdatedAt        time.Time       `json:"updated_at"`
+	Enabled          bool            `json:"enabled"`
 }
 
 // GameRoutePolicy specifies routing preferences for a game.
@@ -199,13 +199,13 @@ type LearningSettings struct {
 
 // DetectedGame reports the real-time active game detected by the engine.
 type DetectedGame struct {
-	GameID         string    `json:"game_id"`
-	GameName       string    `json:"game_name"`
-	Publisher      string    `json:"publisher"`
-	Confidence     int       `json:"confidence"`
-	Evidence       string    `json:"evidence"`
-	DetectedAt     time.Time `json:"detected_at"`
-	SuggestedAction string   `json:"suggested_action"`
+	GameID          string    `json:"game_id"`
+	GameName        string    `json:"game_name"`
+	Publisher       string    `json:"publisher"`
+	Confidence      int       `json:"confidence"`
+	Evidence        string    `json:"evidence"`
+	DetectedAt      time.Time `json:"detected_at"`
+	SuggestedAction string    `json:"suggested_action"`
 }
 
 // RuleSimulationRequest is the input to the Rule Simulator.
@@ -218,16 +218,16 @@ type RuleSimulationRequest struct {
 
 // RuleSimulationResult is the output from the Rule Simulator.
 type RuleSimulationResult struct {
-	Domain          string       `json:"domain"`
-	CurrentPolicy   PolicyAction `json:"current_policy"`
-	ProposedPolicy  PolicyAction `json:"proposed_policy"`
-	EffectivePolicy PolicyAction `json:"effective_policy"`
-	MatchedRule     string       `json:"matched_rule"`
-	Conflict        bool         `json:"conflict"`
-	Reason          string       `json:"reason"`
-	Warnings        []string     `json:"warnings"`
-	BlastRadiusCount int         `json:"blast_radius_count"`
-	AffectedDomains []string     `json:"affected_domains"`
+	Domain           string       `json:"domain"`
+	CurrentPolicy    PolicyAction `json:"current_policy"`
+	ProposedPolicy   PolicyAction `json:"proposed_policy"`
+	EffectivePolicy  PolicyAction `json:"effective_policy"`
+	MatchedRule      string       `json:"matched_rule"`
+	Conflict         bool         `json:"conflict"`
+	Reason           string       `json:"reason"`
+	Warnings         []string     `json:"warnings"`
+	BlastRadiusCount int          `json:"blast_radius_count"`
+	AffectedDomains  []string     `json:"affected_domains"`
 }
 
 // GameTimelineEvent logs chronological traffic and decision events.
@@ -248,8 +248,8 @@ type GameTimelineEvent struct {
 type AuditEntry struct {
 	ID         string    `json:"id"`
 	Timestamp  time.Time `json:"timestamp"`
-	Actor      string    `json:"actor"` // "admin", "agent", "system", "node"
-	Action     string    `json:"action"` // "approve_candidate", "update_policy", "route_failover", "rollback", etc.
+	Actor      string    `json:"actor"`       // "admin", "agent", "system", "node"
+	Action     string    `json:"action"`      // "approve_candidate", "update_policy", "route_failover", "rollback", etc.
 	TargetType string    `json:"target_type"` // "game", "domain", "route", "learning"
 	TargetID   string    `json:"target_id"`
 	Details    string    `json:"details"`
@@ -265,13 +265,11 @@ type AIAssistantRequest struct {
 
 // AIAssistantResponse represents structured findings from the AI Assistant.
 type AIAssistantResponse struct {
-	Summary          string   `json:"summary"`
-	Analysis         string   `json:"analysis"`
-	Recommendations  []string `json:"recommendations"`
-	ConfidenceScore  int      `json:"confidence_score"`
-	SuggestedActions []string `json:"suggested_actions"`
-	ConflictingRules []string `json:"conflicting_rules,omitempty"`
+	Summary          string    `json:"summary"`
+	Analysis         string    `json:"analysis"`
+	Recommendations  []string  `json:"recommendations"`
+	ConfidenceScore  int       `json:"confidence_score"`
+	SuggestedActions []string  `json:"suggested_actions"`
+	ConflictingRules []string  `json:"conflicting_rules,omitempty"`
 	GeneratedAt      time.Time `json:"generated_at"`
 }
-
-

@@ -262,4 +262,3 @@ func TestDecryptRejectsTamperedAndForeignCiphertext(t *testing.T) {
 		t.Error("DecryptString accepted a value that is not base64")
 	}
 }
-

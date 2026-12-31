@@ -1006,4 +1006,3 @@ func TestQuestionSummaryNamesWhatThereIsToName(t *testing.T) {
 		})
 	}
 }
-

@@ -45,7 +45,7 @@ func writeProblem(w http.ResponseWriter, status int, typ, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"type":     "https://JozmozDNS.dev/problems/" + typ,
+		"type":     "https://github.com/jozmoz/HyperDNS/blob/main/docs/API.md#" + typ,
 		"title":    http.StatusText(status),
 		"status":   status,
 		"detail":   detail,
@@ -77,18 +77,19 @@ func decodeStrict(w http.ResponseWriter, r *http.Request, dst any) bool {
 // it, and the field names match in both directions (v1's ip/allowed_ip split
 // is the asymmetry this exists to end).
 type v2ClientDTO struct {
-	ID              string                        `json:"id"`
-	DisplayName     string                        `json:"display_name"`
-	Token           string                        `json:"token"`
-	AllowedIPs      []string                      `json:"allowed_ips"`
-	MaxDevices      int                           `json:"max_devices,omitempty"`
-	CustomDomains   []database.ClientCustomDomain `json:"custom_domains,omitempty"`
-	ExpiresAt       string                        `json:"expires_at,omitempty"` // RFC 3339 UTC; absent = lifetime
-	QuotaLimitBytes float64                       `json:"quota_limit_gb"`       // 0 = unlimited (unit kept for v1 parity)
-	QuotaResetCycle string                        `json:"quota_reset_cycle"`    // "", daily, weekly, monthly
-	PolicyIDs       []string                      `json:"policy_ids"`
-	Note            string                        `json:"note,omitempty"`
-	Enabled         bool                          `json:"enabled"`
+	ID               string                        `json:"id"`
+	DisplayName      string                        `json:"display_name"`
+	Token            string                        `json:"token"`
+	AllowedIPs       []string                      `json:"allowed_ips"`
+	MaxDevices       int                           `json:"max_devices,omitempty"`
+	CustomDomains    []database.ClientCustomDomain `json:"custom_domains,omitempty"`
+	ExpiresAt        string                        `json:"expires_at,omitempty"` // RFC 3339 UTC; absent = lifetime
+	TrafficUsedBytes uint64                        `json:"traffic_used_bytes"`
+	QuotaLimitBytes  float64                       `json:"quota_limit_gb"`    // 0 = unlimited (unit kept for v1 parity)
+	QuotaResetCycle  string                        `json:"quota_reset_cycle"` // "", daily, weekly, monthly
+	PolicyIDs        []string                      `json:"policy_ids"`
+	Note             string                        `json:"note,omitempty"`
+	Enabled          bool                          `json:"enabled"`
 	// Admin-only credential surfaces, exactly as /api/clients v1 exposes them
 	// (never on any public route; the portal's public view is a different,
 	// smaller struct).
@@ -137,7 +138,7 @@ func (a *API) DeprecateV1(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Deprecation", "true")
 		w.Header().Set("Sunset", "Wed, 01 Jul 2026 00:00:00 GMT")
-		w.Header().Set("Link", `</api/v2/version>; rel="successor-version"`)
+		w.Header().Set("Link", "<"+a.adminURL("/api/v2/version")+`>; rel="successor-version"`)
 		next(w, r)
 	}
 }
@@ -159,14 +160,19 @@ func (a *API) handleV2Status(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusMethodNotAllowed, "method_not_allowed", "GET or HEAD only")
 		return
 	}
+	origin := ""
+	if a.subscriptionOrigin != nil {
+		origin = a.subscriptionOrigin()
+	}
 	stats := a.stats.GetLiveStats()
 	publicIP, apiBind := a.settings.Endpoint()
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"status":    "healthy",
-		"version":   version.Get(),
-		"telemetry": stats,
-		"public_ip": publicIP,
-		"api_bind":  apiBind,
+		"status":              "healthy",
+		"version":             version.Get(),
+		"telemetry":           stats,
+		"public_ip":           publicIP,
+		"subscription_origin": origin,
+		"api_bind":            apiBind,
 	})
 }
 
@@ -243,9 +249,9 @@ func (a *API) handleV2Clients(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		client, err := a.clients.ProvisionClient(service.CreateClientRequest{
-			Name: req.DisplayName,
-			Days: req.ValidityDays,
-			IP:   firstNonEmpty(req.AllowedIPs),
+			Name:              req.DisplayName,
+			Days:              req.ValidityDays,
+			IP:                firstNonEmpty(req.AllowedIPs),
 			MaxDevices:        req.MaxDevices,
 			CustomDomains:     req.CustomDomains,
 			TrafficLimitGB:    req.QuotaLimitGB,
@@ -257,7 +263,7 @@ func (a *API) handleV2Clients(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteClientError(w, err)
 			return
 		}
-		w.Header().Set("Location", "/api/v2/clients/"+client.ID)
+		w.Header().Set("Location", a.adminURL("/api/v2/clients/"+client.ID))
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(v2ViewToDTO(a.clients.ViewClient(client)))
 
@@ -280,7 +286,7 @@ func (a *API) handleV2ClientItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if clientID, sub, ok := strings.Cut(rest, "/domains"); ok {
+	if clientID, sub, ok := strings.Cut(rest, "/domains"); ok && (sub == "" || strings.HasPrefix(sub, "/")) {
 		domainID := strings.TrimPrefix(sub, "/")
 		a.handleV2ClientDomains(w, r, clientID, domainID)
 		return
@@ -325,6 +331,7 @@ func (a *API) handleV2ClientItem(w http.ResponseWriter, r *http.Request) {
 // difference between leaving a note alone and clearing it.
 type v2PatchRequest struct {
 	DisplayName     *string                        `json:"display_name"`
+	PolicyIDs       *[]string                      `json:"policy_ids"`
 	AllowedIPs      *[]string                      `json:"allowed_ips"`
 	MaxDevices      *int                           `json:"max_devices"`
 	CustomDomains   *[]database.ClientCustomDomain `json:"custom_domains"`
@@ -340,8 +347,10 @@ func (p v2PatchRequest) toService() service.UpdateClientRequest {
 	if p.DisplayName != nil {
 		req.Name = p.DisplayName
 	}
-	if p.AllowedIPs != nil && len(*p.AllowedIPs) > 0 {
-		req.AllowedIP = &(*p.AllowedIPs)[0:1][0]
+	req.CustomPolicies = p.PolicyIDs
+	if p.AllowedIPs != nil {
+		ip := firstNonEmpty(*p.AllowedIPs)
+		req.AllowedIP = &ip
 	}
 	if p.MaxDevices != nil {
 		req.MaxDevices = p.MaxDevices
@@ -416,18 +425,19 @@ func (a *API) handleV2FlushCache(w http.ResponseWriter, r *http.Request) {
 // v2ViewToDTO converts the service view into the v2 wire shape.
 func v2ViewToDTO(c service.ClientView) v2ClientDTO {
 	dto := v2ClientDTO{
-		ID:              c.ID,
-		DisplayName:     c.Name,
-		Token:           c.Token,
-		AllowedIPs:      c.AllowedIPs,
-		MaxDevices:      c.MaxDevices,
-		CustomDomains:   c.CustomDomains,
-		QuotaLimitBytes: c.TrafficLimitGB,
-		QuotaResetCycle: c.TrafficResetCycle,
-		PolicyIDs:       c.CustomPolicies,
-		Note:            c.Note,
-		Enabled:         c.Enabled,
-		RegisterSecret:  c.RegisterSecret,
+		ID:               c.ID,
+		DisplayName:      c.Name,
+		Token:            c.Token,
+		AllowedIPs:       c.AllowedIPs,
+		MaxDevices:       c.MaxDevices,
+		CustomDomains:    c.CustomDomains,
+		TrafficUsedBytes: c.TrafficUsedBytes,
+		QuotaLimitBytes:  c.TrafficLimitGB,
+		QuotaResetCycle:  c.TrafficResetCycle,
+		PolicyIDs:        c.CustomPolicies,
+		Note:             c.Note,
+		Enabled:          c.Enabled,
+		RegisterSecret:   c.RegisterSecret,
 	}
 	if !c.ExpiresAt.IsZero() {
 		dto.ExpiresAt = c.ExpiresAt.UTC().Format(timeFormatRFC3339)
@@ -512,4 +522,3 @@ func firstNonEmpty(ss []string) string {
 	}
 	return ""
 }
-

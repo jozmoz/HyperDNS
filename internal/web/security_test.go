@@ -639,4 +639,3 @@ func TestSafeRedirectHost(t *testing.T) {
 		})
 	}
 }
-

@@ -142,4 +142,3 @@ func dispatchPreDBCommand(args []string, cfgPath string, out, errOut io.Writer) 
 		return false, nil
 	}
 }
-

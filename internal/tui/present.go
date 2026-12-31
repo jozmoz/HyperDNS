@@ -120,4 +120,3 @@ func Truncate(s string, max int) string {
 	r := []rune(s)
 	return string(r[:max-1]) + "…"
 }
-

@@ -96,4 +96,3 @@ func newDotCertPair(t *testing.T, domain string) (string, string) {
 	t.Helper()
 	return writeTestCertificatePairFor(t, domain, time.Now().Add(-time.Hour), time.Now().Add(24*time.Hour))
 }
-

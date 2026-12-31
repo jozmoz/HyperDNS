@@ -395,4 +395,3 @@ func TestListFieldsEncodeAsArraysNotNull(t *testing.T) {
 	populated := call(http.MethodGet, "/api/v1/clients", nil)
 	wantArray("GET /api/v1/clients (populated)", "clients", populated)
 }
-

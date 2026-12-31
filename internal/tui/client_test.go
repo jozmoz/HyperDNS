@@ -115,4 +115,3 @@ func TestExitAndEOFRemainClientOnly(t *testing.T) {
 		})
 	}
 }
-

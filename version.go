@@ -10,4 +10,3 @@ import _ "embed"
 //
 //go:embed version.json
 var EmbeddedVersionJSON []byte
-

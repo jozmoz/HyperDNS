@@ -12,7 +12,8 @@ services:
       - ./certs:/app/certs
     environment:
       - TZ=UTC
-      - JOZMOZDNS_HEALTH_PORT=8080
+      - JOZMOZDNS_HEALTH_PORT=${JOZMOZDNS_HEALTH_PORT:-8080}
+      - JOZMOZDNS_HEALTH_URL=${JOZMOZDNS_HEALTH_URL:-}
     ulimits:
       nofile:
         soft: 65535

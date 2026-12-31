@@ -862,4 +862,3 @@ func (ws *WebServer) handleAuthUnlock(w http.ResponseWriter, r *http.Request) {
 	log.Printf("[Web] Login lockouts cleared for %d address(es) by the operator", cleared)
 	_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "cleared": cleared})
 }
-

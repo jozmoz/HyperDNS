@@ -50,9 +50,9 @@ func (ai *AIAssistant) evaluateDeterministic(
 	lowerQ := strings.ToLower(query)
 
 	resp := &AIAssistantResponse{
-		ConfidenceScore: 92,
-		GeneratedAt:     time.Now(),
-		Recommendations: make([]string, 0),
+		ConfidenceScore:  92,
+		GeneratedAt:      time.Now(),
+		Recommendations:  make([]string, 0),
 		SuggestedActions: make([]string, 0),
 		ConflictingRules: make([]string, 0),
 	}
@@ -138,5 +138,3 @@ func isPromptInjection(q string) bool {
 	}
 	return false
 }
-
-

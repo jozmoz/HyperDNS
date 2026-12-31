@@ -36,16 +36,16 @@ All requests to `/api/v1/*` (except `/api/v1/version` and `/api/v1/docs`) requir
 ### Method 1: Master API Key (Recommended for Bots & Scripts)
 Pass the API Key in the `X-API-Key` HTTP header:
 ```http
-GET /api/v1/status HTTP/1.1
-Host: YOUR_SERVER_IP:8080
+GET /<admin-path>/api/v1/status HTTP/1.1
+Host: <panel-domain>:<panel-port>
 X-API-Key: hdns_live_your_secret_api_key_here
 ```
 
 ### Method 2: Bearer Token (For Web Panels)
 Pass the admin session token in the `Authorization` header:
 ```http
-GET /api/v1/status HTTP/1.1
-Host: YOUR_SERVER_IP:8080
+GET /<admin-path>/api/v1/status HTTP/1.1
+Host: <panel-domain>:<panel-port>
 Authorization: Bearer hdns_session_your_token_here
 ```
 
@@ -78,10 +78,20 @@ Authorization: Bearer hdns_session_your_token_here
 - **Base URL (v2, current):** `http://<SERVER_IP>:<panel-port>/<admin-path>/api/v2` (or `https://<YOUR_DOMAIN>:<panel-port>/<admin-path>/api/v2` when TLS is active)
 - **Base URL (v1, deprecated):** the same with `/api/v1`. Every v1 route answers with `Deprecation: true`, a `Sunset` header and a `Link` to its v2 successor. v1 keeps working — with the same security fixes — until its sunset; new integrations should start on v2.
 - **Admin path:** since v2.1 the panel and its API live below a random 16-hex-character path generated once at first install (printed to the log on first run). It is a locator, not a credential — every URL below shows the un-prefixed form, and you must insert your own `<admin-path>` before it.
-- **Panel port:** fresh installs draw a random management port (20000–60000) instead of the old fixed 8080; the installer prints and opens it. Read it from the install banner or the service log.
+- **Panel port:** the offline bundle generates a random port. The standalone default is 8080. Read it from the install banner or the service log.
 - **Interactive Swagger Documentation:** Open `http://<SERVER_IP>:<panel-port>/<admin-path>/api/v1/docs` in your browser. Press **Authorize**, paste the Master API Key from Settings, and every endpoint on the page becomes runnable from the browser — `Try it out` sends the key with each request.
 
 ---
+
+For the legacy examples below, replace the placeholders with your installation’s values. Omit the trailing slash from both URLs.
+
+```bash
+export API_V1="https://panel.example.com:<panel-port>/<admin-path>/api/v1"
+export PORTAL_BASE="https://sub.example.com:<portal-port>"
+export HYPERDNS_API_BASE="https://panel.example.com:<panel-port>/<admin-path>/api/v2"
+```
+
+The Telegram integration reads `HYPERDNS_API_BASE` and `HYPERDNS_API_KEY`. It uses `subscription_origin` from v2 `/status`, falling back to `HYPERDNS_PORTAL_BASE`. For v2 client updates, `PATCH` accepts `policy_ids` and `allowed_ips`. An empty array clears that list and an omitted field preserves it.
 
 ## ⚡ API v2 — the current contract
 
@@ -118,7 +128,7 @@ v2 exists because v1's field names grew asymmetric (`ip` on create, `allowed_ip`
 
 ### `POST /api/v2/clients` → `201 Created`
 ```bash
-curl -s -X POST "https://dns.example.com/<admin-path>/api/v2/clients" \
+curl -s -X POST "https://dns.example.com:<panel-port>/<admin-path>/api/v2/clients" \
   -H "X-API-Key: hdns_live_…" \
   -H "Content-Type: application/json" \
   -d '{"display_name":"Gamer-VIP","validity_days":30,"quota_limit_gb":50,"quota_reset_cycle":"monthly"}'
@@ -145,7 +155,7 @@ Returns the build version, channel, release codename, and semantic sync hash.
 
 #### Request
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/version
+curl -s "$API_V1/version"
 ```
 
 #### Response (`200 OK`)
@@ -170,7 +180,7 @@ Returns real-time server health, QPS rate, CPU/Memory telemetry, cache performan
 
 #### Request
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/status \
+curl -s "$API_V1/status" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -350,7 +360,7 @@ Creates a new subscriber account, generates an RFC 4122 v4 UUID, and creates the
 
 #### Request
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/clients \
+curl -s -X POST "$API_V1/clients" \
   -H "X-API-Key: hdns_live_your_key_here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -414,7 +424,7 @@ Returns all registered clients.
 
 #### Request
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/clients \
+curl -s "$API_V1/clients" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -436,7 +446,7 @@ Returns details of a single subscriber.
 
 #### Request
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/clients/c4b8e219 \
+curl -s "$API_V1/clients/c4b8e219" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -453,7 +463,7 @@ Update client name, UUID, IP address, traffic limit, reset cycle, duration, poli
 
 #### Request
 ```bash
-curl -s -X PUT http://127.0.0.1:8080/api/v1/clients/c4b8e219 \
+curl -s -X PUT "$API_V1/clients/c4b8e219" \
   -H "X-API-Key: hdns_live_your_key_here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -481,7 +491,7 @@ Two mutually compatible ways to move the expiry date, plus the field that releas
 
 ```bash
 # Renew for another 30 days, whether or not the account already lapsed.
-curl -s -X PUT http://127.0.0.1:8080/api/v1/clients/c4b8e219 \
+curl -s -X PUT "$API_V1/clients/c4b8e219" \
   -H "X-API-Key: hdns_live_your_key_here" \
   -H "Content-Type: application/json" \
   -d '{"days_to_add": 30}'
@@ -500,7 +510,7 @@ It clears the in-memory ledger too, so bytes counted but not yet written cannot 
 
 #### Request
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/clients/c4b8e219/reset-traffic \
+curl -s -X POST "$API_V1/clients/c4b8e219/reset-traffic" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -518,7 +528,7 @@ Generates a new RFC 4122 v4 UUID for the specified client.
 
 #### Request
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/clients/c4b8e219/regenerate-uuid \
+curl -s -X POST "$API_V1/clients/c4b8e219/regenerate-uuid" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -536,7 +546,7 @@ Deletes the client account immediately from BoltDB and memory.
 
 #### Request
 ```bash
-curl -s -X DELETE http://127.0.0.1:8080/api/v1/clients/c4b8e219 \
+curl -s -X DELETE "$API_V1/clients/c4b8e219" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -553,7 +563,7 @@ There is no undo and no soft-delete: the record, its token, its UUID and its usa
 
 ### `GET /api/v1/api-key` — Get Master API Key
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/api-key \
+curl -s "$API_V1/api-key" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -578,7 +588,7 @@ curl -s http://127.0.0.1:8080/api/v1/api-key \
 Generates a new administrative Master API Key.
 
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/api-key \
+curl -s -X POST "$API_V1/api-key" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -601,7 +611,7 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/api-key \
 Returns two lists: the full catalogue of selectable presets, and the ones whose global state has been changed from the default.
 
 ```bash
-curl -s http://127.0.0.1:8080/api/v1/policies \
+curl -s "$API_V1/policies" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -636,7 +646,7 @@ curl -s http://127.0.0.1:8080/api/v1/policies \
 Enables or disables a specific gaming policy rule globally.
 
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/policies \
+curl -s -X POST "$API_V1/policies" \
   -H "X-API-Key: hdns_live_your_key_here" \
   -H "Content-Type: application/json" \
   -d '{"key": "enable_riot", "enabled": true}'
@@ -671,7 +681,7 @@ Read the bandwidth warnings in the README before turning this on for a paying su
 Immediately purges all entries from the 64-shard LRU DNS cache.
 
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/cache/flush \
+curl -s -X POST "$API_V1/cache/flush" \
   -H "X-API-Key: hdns_live_your_key_here"
 ```
 
@@ -688,24 +698,16 @@ Every subscriber's next query for every name then goes upstream, so on a busy re
 
 ## 🔗 7. Subscriber Portal Links (`/sub/`, `/ip/`)
 
-These three routes are **unauthenticated by design** — the token in the path *is* the credential — and they are the only ones a subscriber ever touches. They take `GET` and nothing else (not even `HEAD`), because opening one is a write.
+Subscriber routes use the portal origin, without the hidden admin path. Treat each token as private.
 
-| Route | What it does |
-| :--- | :--- |
-| `GET /sub/{token}` | Binds the caller's current IP to the subscription and renders the Persian portal page (quota, expiry countdown, setup guide). `GET /ip/{token}` is the same handler under the older path. |
-| `GET /api/sub/{token}/sync` | The JSON half, called by the portal's *«بروزرسانی آی‌پی من»* button. Registers the caller's IP and returns the account's live figures. |
+| Request | Effect |
+| --- | --- |
+| `GET /sub/{token}` | Shows the plan, usage and registration form. Opening a link does not bind an IP. |
+| `GET /ip/{token}` | Explains how to register for users of older links. |
+| `POST /ip/{token}` | Registers the caller’s address with a JSON body such as `{"secret":"<register_secret>"}`. |
+| `GET /api/sub/{token}` | Retrieves subscriber information in JSON format. |
 
-**A subscription link is a write, and that is the point.** A registration *replaces* the account's single allowed IP with the caller's address, which is what makes the link a one-click fix for a subscriber whose home IP just changed. It also means anything that fetches the link on their behalf would take the subscription:
-
-- **Link previews and prefetches are detected and suppressed.** A fetch that identifies itself as speculative (`Sec-Purpose`, `Purpose`, `X-Purpose`, `X-Moz`) or carries a known crawler / unfurler `User-Agent` (Telegram, WhatsApp, Discord, Slack, search engines, …) resolves the token **read-only**: the real page is rendered, no address is bound, and the page says so and points at the sync button. So a bot may post the link into a chat safely.
-- **`curl` and `wget` are not treated as crawlers.** A router script or cron job on the subscriber's network hitting this URL after a reconnect is asking for exactly that registration.
-- **`/api/sub/{token}/sync` always registers**, whatever the `User-Agent` claims. It is reached only from an already-open page, and it is the recovery path when the detection above guesses wrong — so it is never suppressed.
-
-The detection is advisory: a crawler presenting a browser's `User-Agent` cannot be told apart from a subscriber. If you distribute these links at scale and want a guarantee, send the subscriber to the page and let them press the button, or bind the address yourself with `PUT /api/v1/clients/{id}` from your own backend.
-
-**An unknown, deleted or expired token does not answer an error status on the HTML route.** `GET /sub/{token}` renders a bilingual "the link is invalid" or "your plan has expired" page with `200 OK`, because the recipient is a person and a browser error page would tell them nothing. The JSON route is the one to probe from a script: `GET /api/sub/{token}` answers `404` with `{"success": false, "error": "..."}`. So a monitor that checks a subscriber's link is alive must call the JSON path — the HTML one is `200` either way.
-
----
+Deliver the registration secret privately and separately from the portal link.
 
 ## 🔐 7b. Admin-Panel Authentication & Settings (v2.1)
 
@@ -733,8 +735,9 @@ The password-change endpoint (`POST /api/config/server`) accepts a `code` field 
 ```python
 import requests
 
-JozmozDNS_API = "http://127.0.0.1:8080/api/v1"
-API_KEY = "hdns_live_your_key_here"
+import os
+JozmozDNS_API = os.environ["API_V1"]
+API_KEY = os.environ["HYPERDNS_API_KEY"]
 HEADERS = {"X-API-Key": API_KEY, "Content-Type": "application/json"}
 
 def create_gamer_account(telegram_user_id: str, days: int = 30, traffic_gb: float = 50.0,
@@ -753,10 +756,10 @@ def create_gamer_account(telegram_user_id: str, days: int = 30, traffic_gb: floa
     client = res.json()
 
     # Return 1-click registration URL for user
-    return f"http://YOUR_SERVER_IP:8080/ip/{client['token']}"
+    return f"{os.environ['PORTAL_BASE']}/sub/{client['token']}"
 ```
 
-That URL binds whoever opens it, so posting it as a clickable message is safe only because unfurlers are detected and served read-only — see [Subscriber Portal Links](#-7-subscriber-portal-links-sub-ip) for what is and is not guaranteed.
+Send the read-only portal link in a private chat. Registration requires the account secret.
 
 To tell a subscriber where they stand, read the account back and use the daemon's own numbers rather than deriving them:
 
@@ -780,10 +783,10 @@ The shape a checkout page or a payment webhook wants. No dependencies beyond Exp
 ```js
 import express from "express";
 
-const API = "http://127.0.0.1:8080/api/v1";
-const KEY = process.env.JozmozDNS_API_KEY;          // never hardcode it
+const API = process.env.API_V1;
+const KEY = process.env.HYPERDNS_API_KEY;          // never hardcode it
 const HOOK_SECRET = process.env.PROVISION_SECRET;  // your own shared secret
-const PORTAL = process.env.PORTAL_BASE ?? "http://YOUR_SERVER_IP:8080";
+const PORTAL = process.env.PORTAL_BASE;
 
 async function jmdns(path, method = "GET", body) {
   const res = await fetch(`${API}${path}`, {
@@ -814,8 +817,7 @@ app.post("/provision", async (req, res) => {
       traffic_reset_cycle: "monthly",
       note: `order ${orderId}`,
     });
-    // No `ip` was sent, so the account is unbound and the subscriber's first visit
-    // to this link binds whatever address they are on. That is the point of it.
+    // Deliver the registration secret separately from this read-only link.
     res.json({ id: c.id, portal: `${PORTAL}/sub/${c.token}` });
   } catch (e) {
     res.status(502).json({ error: e.message });
@@ -833,7 +835,7 @@ app.post("/renew/:id", async (req, res) => {
 app.listen(3000);
 ```
 
-This service runs **on the JozmozDNS host**, which is what lets it reach `127.0.0.1:8080` with nothing exposed: the `403` gate is decided by the address that opened the connection, so a same-host caller passes it without **Public API** ever being turned on. Keep it that way if you can — a provisioning key is an admin key.
+Run the provisioning service on the daemon host where possible. Keep the API key private and use the correct panel port and hidden path even over loopback.
 
 The renewal route returns `quota_exceeded` because the two ledgers are independent, and on a plan with no `traffic_reset_cycle` a paid renewal can come back with it still `true`. If that is your product, call `reset-traffic` in the same handler.
 
@@ -843,49 +845,49 @@ Run these on the server itself. Each assumes `KEY=hdns_live_your_key_here` is ex
 
 ```bash
 # Is it alive, and is it actually resolving? (`/version` needs no key at all.)
-curl -s "http://127.0.0.1:8080/api/v1/status" -H "X-API-Key: $KEY" \
+curl -s "$API_V1/status" -H "X-API-Key: $KEY" \
   | jq '{status, qps: .telemetry.qps, hit_rate: .telemetry.cache_hit_rate,
          uncached_p95: .telemetry.latency_uncached.p95_ms}'
 ```
 
 ```bash
 # Who is out of volume right now — the resolver's own verdict, not a percentage.
-curl -s "http://127.0.0.1:8080/api/v1/clients" -H "X-API-Key: $KEY" \
+curl -s "$API_V1/clients" -H "X-API-Key: $KEY" \
   | jq -r '.clients[] | select(.quota_exceeded) | "\(.id)\t\(.name)"'
 ```
 
 ```bash
 # The ten accounts closest to expiring, soonest first.
-curl -s "http://127.0.0.1:8080/api/v1/clients" -H "X-API-Key: $KEY" \
+curl -s "$API_V1/clients" -H "X-API-Key: $KEY" \
   | jq -r '.clients | sort_by(.expires_at) | .[:10][] | "\(.expires_at)\t\(.id)\t\(.name)"'
 ```
 
 ```bash
 # Sell 30 days / 50 GB and print the link to hand over.
-curl -s -X POST "http://127.0.0.1:8080/api/v1/clients" -H "X-API-Key: $KEY" \
+curl -s -X POST "$API_V1/clients" -H "X-API-Key: $KEY" \
   -H "Content-Type: application/json" \
   -d '{"name":"Reza","days":30,"traffic_limit_gb":50,"traffic_reset_cycle":"monthly"}' \
-  | jq -r '"http://YOUR_SERVER_IP:8080/sub/" + .token'
+  | jq --arg base "$PORTAL_BASE" -r '$base + "/sub/" + .token'
 ```
 
 ```bash
 # Renew and un-suspend in one call.
-curl -s -X PUT "http://127.0.0.1:8080/api/v1/clients/c4b8e219" -H "X-API-Key: $KEY" \
+curl -s -X PUT "$API_V1/clients/c4b8e219" -H "X-API-Key: $KEY" \
   -H "Content-Type: application/json" -d '{"days_to_add":30,"enabled":true}' \
   | jq '{name, expires_at, quota_exceeded}'
 ```
 
 ```bash
 # Suspend without deleting; the plan and the remaining volume are kept.
-curl -s -X PUT "http://127.0.0.1:8080/api/v1/clients/c4b8e219" -H "X-API-Key: $KEY" \
+curl -s -X PUT "$API_V1/clients/c4b8e219" -H "X-API-Key: $KEY" \
   -H "Content-Type: application/json" -d '{"enabled":false}' | jq '.enabled'
 ```
 
 ```bash
 # Turn a preset on globally, then drop the cache so the change is visible at once.
-curl -s -X POST "http://127.0.0.1:8080/api/v1/policies" -H "X-API-Key: $KEY" \
+curl -s -X POST "$API_V1/policies" -H "X-API-Key: $KEY" \
   -H "Content-Type: application/json" -d '{"key":"enable_riot","enabled":true}'
-curl -s -X POST "http://127.0.0.1:8080/api/v1/cache/flush" -H "X-API-Key: $KEY"
+curl -s -X POST "$API_V1/cache/flush" -H "X-API-Key: $KEY"
 ```
 
 Sorting on `expires_at` as text is exact while the server's clock is UTC, which a VPS almost always is; the field is serialized with whatever offset the host runs in, so on a machine set to a local zone treat that ordering as approximate and compare the parsed dates instead. Do not try to spot a spent account by dividing `traffic_used_bytes` by `traffic_limit_gb` — `quota_exceeded` is the same test the resolver refuses queries with, and a rounded 100% is not the cut-off.
@@ -957,3 +959,29 @@ and device guides. The register card posts the secret to the API above.
 the TOTP code fails, the 401 body carries `"twofactor_required": true` — the
 login form reveals its code field for exactly this case and never for a plain
 wrong password (Mantis fix, Hotfix 2/3).
+
+## Problem types
+
+The `type` URL identifies a category. Use `status` and `detail` to diagnose a specific failure.
+
+- <a id="analysis_failed"></a>`analysis_failed`
+- <a id="approval_failed"></a>`approval_failed`
+- <a id="cache_unavailable"></a>`cache_unavailable`
+- <a id="clear_failed"></a>`clear_failed`
+- <a id="database_error"></a>`database_error`
+- <a id="export_failed"></a>`export_failed`
+- <a id="internal"></a>`internal`
+- <a id="invalid_action"></a>`invalid_action`
+- <a id="invalid_request"></a>`invalid_request`
+- <a id="invalid_settings"></a>`invalid_settings`
+- <a id="method_not_allowed"></a>`method_not_allowed`
+- <a id="not_found"></a>`not_found`
+- <a id="registration_failed"></a>`registration_failed`
+- <a id="reject_failed"></a>`reject_failed`
+- <a id="revoke_failed"></a>`revoke_failed`
+- <a id="rollback_failed"></a>`rollback_failed`
+- <a id="route_selection_failed"></a>`route_selection_failed`
+- <a id="service_unavailable"></a>`service_unavailable`
+- <a id="simulation_failed"></a>`simulation_failed`
+- <a id="sync_failed"></a>`sync_failed`
+- <a id="unknown_action"></a>`unknown_action`

@@ -9,7 +9,6 @@ package main
 import (
 	"context"
 	"crypto/x509"
-	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 	"io"
@@ -17,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -65,7 +65,7 @@ func runStatusCommand(configPath string, out io.Writer) error {
 		Enabled: true,
 		Port:    53,
 		DoTPort: 853,
-		DoHPort: 8443,
+		DoHPort: 9443,
 	}
 	sni := &database.SNIProxySettings{Enabled: true, HTTPPort: 80, HTTPSPort: 443}
 	tlsCfg := &database.TLSSettings{CertPath: "certs/cert.pem", KeyPath: "certs/key.pem"}
@@ -99,7 +99,7 @@ func runStatusCommand(configPath string, out io.Writer) error {
 		fmt.Fprintln(out, " DNS (tcp)      : disabled by config")
 	}
 	probe("DoT (tls)", dnsCfg.DoTPort)
-	probe("Panel/DoH (tls)", dnsCfg.DoHPort)
+	probe("DoH (tls)", dnsCfg.DoHPort)
 	probe("Panel (web)", server.WebPort)
 	if sni.Enabled {
 		probe("SNI relay http", sni.HTTPPort)
@@ -156,18 +156,10 @@ func runStatusCommand(configPath string, out io.Writer) error {
 	// journal, so on a systemd box that is where it comes from.
 	if runtime.GOOS != "windows" {
 		if journalOutput, err := exec.Command("journalctl", "-u", "JozmozDNS", "--no-pager", "-b", "-n", "400").Output(); err == nil {
-			for _, line := range strings.Split(string(journalOutput), "\n") {
-				if i := strings.Index(line, "/dash/"); i >= 16 {
-					ap := line[i-16 : i]
-					if _, err := hex.DecodeString(ap); err == nil {
-						scheme := "http"
-						if domain != "" {
-							scheme = "https"
-						}
-						fmt.Fprintf(out, " Dashboard URL  : %s://%s:%d/%s/dash/\n", scheme, displayHost(server.GetPublicIP()), server.WebPort, ap)
-						break
-					}
-				}
+			// The most recent banner includes the live domain, port and admin path.
+			re := regexp.MustCompile(`Dashboard\s*:\s*(https?://[^\s/]+/[0-9a-f]{16}/dash/)`)
+			if urls := re.FindAllSubmatch(journalOutput, -1); len(urls) > 0 {
+				fmt.Fprintf(out, " Dashboard URL  : %s\n", urls[len(urls)-1][1])
 			}
 		}
 	}
@@ -217,19 +209,9 @@ func readCertLeaf(path string) (*x509.Certificate, error) {
 	}
 }
 
-// displayHost brackets nothing — the public IP is written into URLs verbatim
-// — but an empty value reads better as "unknown".
-func displayHost(h string) string {
-	if strings.TrimSpace(h) == "" || h == "127.0.0.1" {
-		return "<server-ip>"
-	}
-	return h
-}
-
 func orNone(s string) string {
 	if strings.TrimSpace(s) == "" {
 		return "(none configured — panel binds loopback only)"
 	}
 	return s
 }
-

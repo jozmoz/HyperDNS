@@ -79,4 +79,3 @@ func shutdownDaemonRuntime(server localControlServer, stopDNS, stopSNI, stopWeb 
 		stopWeb()
 	}
 }
-

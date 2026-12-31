@@ -404,5 +404,3 @@ func (db *DB) RestoreFromReader(r io.Reader) error {
 		})
 	})
 }
-
-

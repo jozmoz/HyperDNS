@@ -180,4 +180,3 @@ func benchReload(b *testing.B, n int) {
 		svc.reloadCache()
 	}
 }
-

@@ -102,6 +102,7 @@ func TestV2RejectsUnknownFields(t *testing.T) {
 
 func TestV2CreateAndPatchShareFieldNames(t *testing.T) {
 	a, _, _, cleanup := setupTestAPI(t)
+	a.settings.AdminPath = "0123456789abcdef"
 	mux := v2Mux(a)
 	defer cleanup()
 
@@ -122,6 +123,9 @@ func TestV2CreateAndPatchShareFieldNames(t *testing.T) {
 	if created.DisplayName != "Symmetry" || len(created.AllowedIPs) != 1 {
 		t.Fatalf("created DTO is wrong: %+v", created)
 	}
+	if got := w.Header().Get("Location"); got != "/0123456789abcdef/api/v2/clients/"+created.ID {
+		t.Fatalf("location = %q", got)
+	}
 	if created.ExpiresAt == "" {
 		t.Error("a 30-day create answered with no expires_at")
 	}
@@ -130,7 +134,7 @@ func TestV2CreateAndPatchShareFieldNames(t *testing.T) {
 	}
 
 	// PATCH speaks the SAME name the create did (v1 split ip/allowed_ip).
-	patch := `{"allowed_ips":["203.0.113.9"]}`
+	patch := `{"allowed_ips":["203.0.113.9"],"policy_ids":["enable_packages"]}`
 	req = httptest.NewRequest(http.MethodPatch, "/api/v2/clients/"+created.ID, strings.NewReader(patch))
 	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Content-Type", "application/json")
@@ -147,7 +151,18 @@ func TestV2CreateAndPatchShareFieldNames(t *testing.T) {
 	if len(patched.AllowedIPs) != 1 || patched.AllowedIPs[0] != "203.0.113.9" {
 		t.Errorf("patched allowed_ips = %v, want [203.0.113.9]", patched.AllowedIPs)
 	}
-	_ = a
+	if len(patched.PolicyIDs) != 1 || patched.PolicyIDs[0] != "enable_packages" {
+		t.Fatalf("policies = %v", patched.PolicyIDs)
+	}
+	req = httptest.NewRequest(http.MethodPatch, "/api/v2/clients/"+created.ID, strings.NewReader(`{"allowed_ips":[]}`))
+	req.RemoteAddr = "127.0.0.1:12345"
+	req.Header.Set("X-API-Key", v2TestKey)
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, req)
+	var cleared v2ClientDTO
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &cleared) != nil || len(cleared.AllowedIPs) != 0 || len(cleared.PolicyIDs) != 1 {
+		t.Fatalf("clear IPs = %d %s", w.Code, w.Body.String())
+	}
 }
 
 func TestV2ActionsArePostsUnderActions(t *testing.T) {
@@ -247,3 +262,13 @@ func TestV2LimitIsBounded(t *testing.T) {
 	}
 }
 
+func TestStatusAdvertisesSubscriberOrigin(t *testing.T) {
+	a, _, _, cleanup := setupTestAPI(t)
+	defer cleanup()
+	a.SetSubscriptionOrigin(func() string { return "https://sub.example.org:9445" })
+	w := v2Get(t, v2Mux(a), "/api/v2/status")
+	var status map[string]any
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &status) != nil || status["subscription_origin"] != "https://sub.example.org:9445" {
+		t.Fatalf("status = %d %s", w.Code, w.Body.String())
+	}
+}

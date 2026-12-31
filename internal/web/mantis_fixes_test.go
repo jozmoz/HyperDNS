@@ -172,4 +172,3 @@ func newAuthSettings(t *testing.T) *database.AuthSettings {
 	t.Helper()
 	return &database.AuthSettings{}
 }
-

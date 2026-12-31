@@ -1100,5 +1100,3 @@ func TestV280CatalogCoverage(t *testing.T) {
 		}
 	}
 }
-
-

@@ -388,4 +388,3 @@ func removeRecordedFirewallRules() {
 		fmt.Printf("%s  %d recorded rule(s) had already been removed by hand.%s\n", Yellow, absent, Reset)
 	}
 }
-

@@ -243,4 +243,3 @@ func (s *ClientService) StartTrafficFlusher(interval time.Duration) func() {
 		<-done
 	}
 }
-

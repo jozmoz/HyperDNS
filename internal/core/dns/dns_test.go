@@ -43,4 +43,3 @@ func TestDNSHandler_ProcessQuery(t *testing.T) {
 		t.Errorf("expected A record to rewrite to 198.51.100.1, got %v", resp.Answer[0])
 	}
 }
-

@@ -676,4 +676,3 @@ func TestTOTPCodeCannotBeReplayedAcrossGatedEndpoints(t *testing.T) {
 		t.Fatalf("a fresh code was refused: %d, want 200 — %s", w.Code, w.Body.String())
 	}
 }
-

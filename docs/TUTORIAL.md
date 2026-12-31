@@ -55,7 +55,7 @@
    | **80** | TCP | SNI proxy HTTP + the ACME challenge listener |
    | **443** | TCP | SNI proxy HTTPS (the actual game traffic) |
    | **853** | TCP | DNS-over-TLS (Android "Private DNS", iOS) |
-   | **8443** | TCP | DNS-over-HTTPS |
+   | **9443** | TCP | DNS-over-HTTPS |
    | **8080** | TCP | The admin dashboard |
 
    If your provider has a cloud firewall (Hetzner/OVH/Vultr security groups),
@@ -71,61 +71,27 @@
 
 ## 1. Install JozmozDNS
 
-### 1a. One-line online install
+### 1a. Online installation
+
+Review the downloaded installer and replace the sample domain and email before running it.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IzumiRain/JozmozDNS/v2.2.0-beta.1/scripts/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/jozmoz/HyperDNS/main/install.sh -o install.sh
+sudo env JOZMOZDNS_DOMAIN=dns.example.com JOZMOZDNS_EMAIL=you@example.com bash install.sh
 ```
 
-The installer is interactive when a TTY is present. To fully script it:
+### 1b. Installation from a bundle
+
+Use a local build or a [release](https://github.com/jozmoz/HyperDNS/releases) containing `JozmozDNS-offline-bundle.tar.gz`. Verify its SHA-256 digest before extraction.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IzumiRain/JozmozDNS/v2.2.0-beta.1/scripts/install.sh \
-  -o install.sh
-
-# Required: the panel domain, and an email for the certificate authority
-JozmozDNS_DOMAIN=dns.example.com \
-JozmozDNS_EMAIL=you@example.com \
-sudo bash install.sh
-```
-
-### 1b. What the installer does (and what it refuses to do)
-
-- Downloads the pinned release binary, verifies it, installs it to
-  `/opt/JozmozDNS/`, and registers the `JozmozDNS` systemd service.
-- **Generates a random admin password** and a **random 16-character admin
-  path**, and prints both **exactly once**. Copy them into a password manager
-  now — the password is never stored and cannot be recovered, only reset.
-- Issues the Let's Encrypt certificate for the panel domain **itself**, over its
-  own port-80 listener. No certbot, no acme.sh, no service stop. If issuance
-  fails, the installer prints the reason and exits — it never prints success on
-  a broken install.
-- **Never upgrades in place.** If it finds an existing install, it archives it
-  to `/root/JozmozDNS-preinstall-<date>.tar.gz` (with its sha256 printed) and then
-  replaces it wholesale: fresh config, fresh credentials, fresh certificates.
-  An interactive run must type `FRESH` to confirm the wipe; a piped
-  `curl | bash` run refuses outright unless `JozmozDNS_FRESH=1` is set.
-- Sets `systemd-resolved` aside (it binds 127.0.0.53:53 and would block port 53)
-  via a drop-in at `/etc/systemd/resolved.conf.d/JozmozDNS.conf`, with safe
-  permissions (`755` on the directory, `644` on the file).
-
-> **Coming from JozmozDNS 1.x?** Run `bash migrate-from-v1.sh` from the offline
-> bundle **first**, then install.
-
-### 1c. Offline install (no outbound internet at all)
-
-Grab the offline bundle from the release page — it ships the binary, the
-installer, the migration script and every asset, and verifies itself by sha256.
-Copy it to the server and:
-
-```bash
-tar xzf JozmozDNS-v2.2.0-beta-linux-amd64-offline.tar.gz
+mkdir -p JozmozDNS-offline
+tar xzf JozmozDNS-offline-bundle.tar.gz -C JozmozDNS-offline
 cd JozmozDNS-offline
-JozmozDNS_DOMAIN=dns.example.com JozmozDNS_EMAIL=you@example.com sudo bash install.sh
+sudo env JOZMOZDNS_DOMAIN=dns.example.com JOZMOZDNS_EMAIL=you@example.com bash install.sh
 ```
 
-The bundle's own `verify_bundle.py` re-checks every file's checksum before you
-trust it.
+The bundle installs its local binary. Let’s Encrypt issuance still requires internet access and inbound port 80. Back up an existing installation before confirming `FRESH`, which archives and replaces it.
 
 ### 1d. Verify it is running
 
@@ -145,7 +111,7 @@ live DNS query, and prints the panel domain and certificate status.
 The dashboard is **never** served at the root. It lives at a secret path:
 
 ```text
-https://<panel-domain>/<admin-path>/login
+https://<panel-domain>:<panel-port>/<admin-path>/login
 ```
 
 - `<admin-path>` is the 16-character random string the installer printed once.
@@ -198,7 +164,7 @@ If you passed `JozmozDNS_DOMAIN` to the installer this is already done — skip 
 2. In the dashboard: **Settings → SSL / TLS Manager for DoH, DoT (Android
    Private DNS)**. Set the domain and the ACME email, and enable auto-cert.
 3. The daemon issues the certificate itself over port 80 and hot-swaps it into
-   every live listener — DNS-over-TLS on 853, DNS-over-HTTPS on 8443, the admin
+   every live listener — DNS-over-TLS on 853, DNS-over-HTTPS on 9443, the admin
    panel, and the subscriber portal — with no restart and no downtime.
    Renewal runs daily and automatically.
 
@@ -466,7 +432,7 @@ and `Sunset` headers. Full reference with Python / Node.js / cURL samples:
 Create a subscriber by API:
 
 ```bash
-curl -X POST "https://dns.example.com/<admin-path>/api/v2/clients" \
+curl -X POST "https://dns.example.com:<panel-port>/<admin-path>/api/v2/clients" \
   -H "Authorization: Bearer $JozmozDNS_KEY" \
   -H "Content-Type: application/json" \
   -d '{"display_name": "Reza (PS5 & Phone)", "traffic_limit_gb": 100}'
@@ -476,7 +442,7 @@ curl -X POST "https://dns.example.com/<admin-path>/api/v2/clients" \
 import requests
 
 r = requests.post(
-    "https://dns.example.com/<admin-path>/api/v2/clients",
+    "https://dns.example.com:<panel-port>/<admin-path>/api/v2/clients",
     headers={"Authorization": f"Bearer {API_KEY}"},
     json={"display_name": "Reza (PS5 & Phone)", "traffic_limit_gb": 100},
 )
@@ -552,7 +518,7 @@ documented in [SECURITY.md](SECURITY.md).
 | :--- | :--- |
 | **Installer says the panel certificate failed** | The A record must resolve to this server *from outside*; port 80 must be open end-to-end including the provider's cloud firewall; no other service on 80. The installer names the cause. |
 | **I lost the admin path** | `jmdns status`, or `journalctl -u JozmozDNS | head` — it is reprinted on every start. |
-| **I lost the admin password** | Not recoverable, only resettable — run the installer with `JozmozDNS_FRESH=1` (it archives the old install first), or boot the binary with a fresh config. |
+| **I lost the admin password** | As the server administrator, stop the service, supply a new password on standard input to `/opt/JozmozDNS/JozmozDNS -password-stdin`, then restart the service. A reinstall is unnecessary. |
 | **Subscriber says "nothing works"** | Did they register their IP? Their link is `/sub/<token>`; the secret is separate. Check **Clients** for their current bound IP, and ask them to re-register on the network they're using. |
 | **Queries answered but game still lags** | Check **Live Stream** for the game's domains: are they `PROXY` (going through the SNI proxy) or `DIRECT`? A `DIRECT` answer means the preset for that game is off. |
 | **Downloads stuck at 0 B/s, store page loads fine** | The one case `enable_downloads` exists for — their line cannot reach the CDN at all. Turn it on, or add the specific CDN host to **Custom Proxied**. |

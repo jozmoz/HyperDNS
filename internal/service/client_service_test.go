@@ -363,4 +363,3 @@ func TestRefreshClientIndexStoresAPrivateCopy(t *testing.T) {
 		t.Errorf("indexed CustomPolicies = %v, want [gaming]", indexed.CustomPolicies)
 	}
 }
-

@@ -180,7 +180,7 @@ func validateWebPort(raw string, current int, dns *database.DNSSettings, sni *da
 // should see the same numbers.
 func installerOpensPort(port int) bool {
 	switch port {
-	case 53, 80, 443, 853, 8080, 8443:
+	case 53, 80, 443, 853, 8080, 8443, 9443:
 		return true
 	}
 	return false
@@ -226,7 +226,8 @@ func manageWebPort(
 
 	fmt.Printf("\n=== Dashboard Panel Port ===\n")
 	fmt.Printf(" Current port: %s%d%s\n", Bold, snap.WebPort, Reset)
-	fmt.Printf(" Dashboard:    http://%s:%d\n", snap.PublicIP, snap.WebPort)
+	panel, _ := consoleOrigins(db, snap)
+	fmt.Printf(" Dashboard:    %s/%s/dash/\n", panel, snap.AdminPath)
 	fmt.Printf(" Bind host:    %s\n", snap.BindHost)
 
 	fmt.Printf("\n %sThe new port takes effect on the next start, not now.%s The listener is already\n", Yellow, Reset)
@@ -293,7 +294,10 @@ func manageWebPort(
 	}
 
 	fmt.Printf("\n%s✓ Stored. The panel moves to port %d on the next start.%s\n", Green, port, Reset)
-	fmt.Printf("   New URL after the restart: http://%s:%d\n", snap.PublicIP, port)
+	next := snap
+	next.WebPort = port
+	newPanel, _ := consoleOrigins(db, next)
+	fmt.Printf("   New URL after the restart: %s/%s/dash/\n", newPanel, snap.AdminPath)
 	fmt.Printf("\n Before you restart:\n")
 	if !installerOpensPort(port) {
 		fmt.Printf("  %s1.%s Open the port in the firewall, or the panel will be unreachable:\n", Bold, Reset)
@@ -308,4 +312,3 @@ func manageWebPort(
 	fmt.Printf("       back into a panel you have locked yourself out of.\n")
 	waitEnter(s)
 }
-

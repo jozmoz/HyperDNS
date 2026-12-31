@@ -102,4 +102,3 @@ func TestAuthUnlockRejectsWrongMethod(t *testing.T) {
 		t.Errorf("GET unlock = %d, want 405", w.Code)
 	}
 }
-

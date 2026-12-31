@@ -1305,4 +1305,3 @@ func (a *API) handleV2CachePurge(w http.ResponseWriter, r *http.Request) {
 		"purged_count": purgedCount,
 	})
 }
-

@@ -353,4 +353,3 @@ func countCharacterClasses(runes []rune) int {
 	}
 	return n
 }
-

@@ -82,4 +82,3 @@ func unlockLoginLockouts(baseURL, apiKey, adminPath string) {
 		fmt.Printf("  %s\n", strings.TrimSpace(string(body)))
 	}
 }
-

@@ -380,4 +380,3 @@ func linuxPeerUID(conn net.Conn) (uint32, error) {
 	}
 	return cred.Uid, nil
 }
-

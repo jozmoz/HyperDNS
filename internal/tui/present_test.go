@@ -165,4 +165,3 @@ func TestMenuRedrawsWithoutAccumulating(t *testing.T) {
 		t.Errorf("flush calls = %d, want 2", client.flushCalls)
 	}
 }
-

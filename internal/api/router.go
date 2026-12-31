@@ -41,7 +41,22 @@ type API struct {
 	totpGate func(*http.Request) bool
 
 	// gameEngine coordinates JozmozDNS Game Intelligence (HGI) capabilities.
-	gameEngine *game.Engine
+	gameEngine         *game.Engine
+	subscriptionOrigin func() string
+}
+
+// SetSubscriptionOrigin supplies the same live origin used by the dashboard.
+func (a *API) SetSubscriptionOrigin(origin func() string) {
+	a.subscriptionOrigin = origin
+}
+
+func (a *API) adminURL(path string) string {
+	if a.settings != nil {
+		if prefix := a.settings.GetAdminPath(); prefix != "" {
+			return "/" + prefix + path
+		}
+	}
+	return path
 }
 
 // SetGameEngine attaches the HGI Game Intelligence engine to the API router.
@@ -90,7 +105,7 @@ func (a *API) SecurityMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
 
 		if r.Method == http.MethodOptions {
@@ -394,6 +409,9 @@ func (a *API) handlePolicies(w http.ResponseWriter, r *http.Request) {
 		}
 		if a.matcher != nil {
 			a.matcher.SetRuleEnabled(p.Key, p.Enabled)
+			if a.cache != nil {
+				a.cache.Flush()
+			}
 		}
 		_ = json.NewEncoder(w).Encode(p)
 
@@ -525,8 +543,8 @@ func (a *API) handleDocs(w http.ResponseWriter, r *http.Request) {
     <h1>JozmozDNS REST API v1</h1>
     <p>The interactive viewer normally loads here, but this browser could not load it
       from this origin. <b>The API itself is running normally</b> &mdash; only the viewer is
-      missing. Every endpoint below is live right now; from the server itself:</p>
-    <p><code>curl -s "http://127.0.0.1:8080/&lt;admin-path&gt;/api/v1/version"</code></p>
+      missing. Check the build on this panel:</p>
+    <p><a href="%s">API version</a></p>
     <h2>Endpoints</h2>
     <ul>
       <li>GET&nbsp;&nbsp;&nbsp;/api/v1/version &mdash; build version and sync hash (no key)</li>
@@ -688,7 +706,7 @@ func (a *API) handleDocs(w http.ResponseWriter, r *http.Request) {
     });
   </script>
 </body>
-</html>`, adminServerURL(a.settings.GetAdminPath()), adminServerURL(a.settings.GetAdminPath()), version.Get().Version, adminServerURL(a.settings.GetAdminPath()))
+</html>`, adminServerURL(a.settings.GetAdminPath()), a.adminURL("/api/v1/version"), adminServerURL(a.settings.GetAdminPath()), version.Get().Version, adminServerURL(a.settings.GetAdminPath()))
 	_, _ = w.Write([]byte(html))
 }
 
@@ -704,4 +722,3 @@ func adminServerURL(adminPath string) string {
 	}
 	return "/" + adminPath
 }
-

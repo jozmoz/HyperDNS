@@ -72,4 +72,3 @@ func TestDaemonControlClearLockoutsUsesSharedTracker(t *testing.T) {
 		t.Fatalf("cleared=%d remaining=%d, want 1/0", cleared, tracker.Count())
 	}
 }
-

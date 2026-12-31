@@ -345,4 +345,3 @@ func TestHandlerQuotaDoesNotApplyToUnknownSource(t *testing.T) {
 		t.Fatalf("unidentified source refused on a quota it cannot have: %v", resp)
 	}
 }
-

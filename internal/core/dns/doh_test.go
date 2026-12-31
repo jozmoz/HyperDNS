@@ -368,4 +368,3 @@ func TestMinAnswerTTLIsTheShortestRecordAcrossEverySection(t *testing.T) {
 		})
 	}
 }
-

@@ -174,5 +174,3 @@ func TestHGI_DiscoveryAndRouteActions(t *testing.T) {
 		t.Fatalf("PUT /api/v2/games/cs2/categories/matchmaking?propagate=true = %d: %s", wProp.Code, wProp.Body.String())
 	}
 }
-
-

@@ -420,5 +420,3 @@ func TestEngine_LifecycleAndRollback(t *testing.T) {
 		t.Errorf("expected 0 purged on empty cache, got %d", purged)
 	}
 }
-
-

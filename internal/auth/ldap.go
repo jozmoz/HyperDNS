@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -68,6 +71,54 @@ type LDAPAuthenticator interface {
 // GoLDAPAuthenticator is the production implementation on go-ldap.
 type GoLDAPAuthenticator struct{}
 
+// Only accept a server endpoint. The base DN and credentials are separate fields.
+func parseLDAPServerURL(raw string) (string, string, error) {
+	invalid := errors.New("expected ldap://host or ldaps://host with an optional port")
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "ldap" && u.Scheme != "ldaps") ||
+		u.User != nil || u.Hostname() == "" || (u.Path != "" && u.Path != "/") ||
+		u.RawPath != "" || strings.ContainsAny(raw, "?#") || strings.HasSuffix(u.Host, ":") {
+		return "", "", invalid
+	}
+	host := u.Hostname()
+	if (strings.Contains(host, ":") || strings.HasPrefix(u.Host, "[")) && net.ParseIP(host) == nil {
+		return "", "", invalid
+	}
+	if port := u.Port(); port != "" {
+		if p, err := strconv.ParseUint(port, 10, 16); err != nil || p == 0 {
+			return "", "", invalid
+		}
+	}
+	return u.Scheme, host, nil
+}
+
+// RFC 4512 attribute description, including numeric OIDs and options.
+var ldapAttr = regexp.MustCompile(`^([a-zA-Z][a-zA-Z0-9-]*|(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))+)(;[a-zA-Z0-9-]+)*$`)
+
+func isValidLDAPAttr(attr string) bool {
+	return len(attr) <= 128 && ldapAttr.MatchString(attr)
+}
+
+func searchTimeLimit(timeout time.Duration) int {
+	return max(1, int(timeout/time.Second))
+}
+
+// Validate checks the same settings before saving and before dialing.
+func (c LDAPConfig) Validate() error {
+	if c.ServerURL != "" {
+		if _, _, err := parseLDAPServerURL(c.ServerURL); err != nil {
+			return err
+		}
+	}
+	if !isValidLDAPAttr(c.Normalized().UserAttr) {
+		return errors.New("invalid LDAP user attribute")
+	}
+	if c.BindDN != "" && c.BindPassword == "" {
+		return errors.New("LDAP bind password is required with a bind DN")
+	}
+	return nil
+}
+
 // Authenticate runs the standard bind/search/bind flow:
 //
 //  1. connect (with the configured timeout; ldaps:// verifies the server
@@ -85,12 +136,17 @@ func (GoLDAPAuthenticator) Authenticate(username, password string, cfg LDAPConfi
 	if !cfg.Configured() {
 		return ErrLDAPDisabled
 	}
-	if username == "" || password == "" {
+	if username == "" || password == "" || strings.ContainsRune(username, 0) || strings.ContainsRune(password, 0) {
 		return errors.New("invalid credentials")
 	}
+	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	_, host, _ := parseLDAPServerURL(cfg.ServerURL)
 
 	conn, err := ldap.DialURL(cfg.ServerURL, ldap.DialWithTLSConfig(&tls.Config{
 		MinVersion: tls.VersionTLS12,
+		ServerName: host,
 		// Deliberately NOT InsecureSkipVerify: an LDAP server presenting a
 		// certificate no client accepts is a misconfiguration to surface, not
 		// to paper over. ldaps:// without verification would be an
@@ -107,7 +163,7 @@ func (GoLDAPAuthenticator) Authenticate(username, password string, cfg LDAPConfi
 			if isInvalidCredentials(err) {
 				return errors.New("invalid credentials")
 			}
-			return fmt.Errorf("directory bind failed: %w", err)
+			return errors.New("directory bind failed")
 		}
 	}
 
@@ -115,16 +171,16 @@ func (GoLDAPAuthenticator) Authenticate(username, password string, cfg LDAPConfi
 	req := ldap.NewSearchRequest(
 		cfg.BaseDN,
 		ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 2, // at most 2 entries: one is fine, two means the filter was too loose
-		int(cfg.Timeout.Seconds()), false,
+		searchTimeLimit(cfg.Timeout), false,
 		filter,
 		[]string{"dn"},
 		nil,
 	)
 	res, err := conn.Search(req)
 	if err != nil {
-		return fmt.Errorf("user search failed: %w", err)
+		return errors.New("user search failed")
 	}
-	if len(res.Entries) != 1 {
+	if len(res.Entries) != 1 || res.Entries[0].DN == "" {
 		// Zero entries and several entries get the same answer: either way the
 		// caller learns nothing about which usernames exist.
 		return errors.New("invalid credentials")
@@ -135,7 +191,7 @@ func (GoLDAPAuthenticator) Authenticate(username, password string, cfg LDAPConfi
 		if isInvalidCredentials(err) {
 			return errors.New("invalid credentials")
 		}
-		return fmt.Errorf("directory bind failed: %w", err)
+		return errors.New("directory bind failed")
 	}
 	return nil
 }
@@ -162,4 +218,3 @@ func describeConnErr(err error) string {
 	}
 	return msg
 }
-

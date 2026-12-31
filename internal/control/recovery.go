@@ -86,4 +86,3 @@ func validateAdminIdentity(username, password string) error {
 	}
 	return nil
 }
-

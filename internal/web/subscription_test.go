@@ -527,3 +527,18 @@ func TestSwaggerDocsAreVendoredSameOrigin(t *testing.T) {
 	}
 }
 
+func TestPublicLinksFormatIPv6AndDefaultHTTPSPort(t *testing.T) {
+	ws, _, cleanup := setupTestWebServer(t)
+	defer cleanup()
+	ws.tlsSettings = &database.TLSSettings{}
+	ws.subSettings = nil
+	ws.settings.PublicIP = "2001:db8::1"
+	ws.settings.WebPort = 8080
+	ws.dnsCfg = &database.DNSSettings{DoHPort: 443}
+	if got := ws.DoHURL(); got != "https://[2001:db8::1]/dns-query" {
+		t.Fatalf("DoH URL = %q", got)
+	}
+	if got := ws.subscriptionLink("test"); !strings.HasSuffix(got, "://[2001:db8::1]:8080/sub/test") {
+		t.Fatalf("subscriber URL = %q", got)
+	}
+}

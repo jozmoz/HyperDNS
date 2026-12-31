@@ -212,4 +212,3 @@ func TestPoC05PortalTitleIsEscapedNotExecuted(t *testing.T) {
 		t.Error("the escaped form of the title is absent — the title may not be rendered at all")
 	}
 }
-

@@ -308,4 +308,3 @@ func TestSubscriberDomainChangeRefusesWithoutTheNewPairsCert(t *testing.T) {
 			"the listener would serve X's certificate for Y's name, the exact 'Not Secure' report")
 	}
 }
-

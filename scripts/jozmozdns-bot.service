@@ -6,7 +6,7 @@
 #
 # Prerequisites:
 #   1. The main JozmozDNS service must be running (it provides the REST API).
-#   2. JozmozDNS_API_KEY must be set in the environment file.
+#   2. HYPERDNS_API_BASE (including the admin path) and HYPERDNS_API_KEY must be set in the environment file.
 #   3. Python 3 and the 'requests' package must be installed.
 #   4. Telegram bot settings must be configured in the JozmozDNS Dashboard.
 

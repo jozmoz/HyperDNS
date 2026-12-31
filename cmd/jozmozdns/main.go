@@ -58,7 +58,8 @@ func main() {
 	publicIP := flag.String("public-ip", "", "Override Server Public IP")
 	domainFlag := flag.String("domain", "", "Override Panel Domain (e.g. dns.example.com)")
 	emailFlag := flag.String("email", "", "Admin email for ACME / Let's Encrypt")
-	passwordFlag := flag.String("password", "", "Set or reset admin password (e.g. -password mysecret)")
+	passwordFlag := flag.String("password", "", "Set or reset admin password (prefer -password-stdin)")
+	passwordStdin := flag.Bool("password-stdin", false, "Read a new admin password from standard input")
 	daemonMode := flag.Bool("daemon", false, "Run as background server engine (for systemd)")
 	serverMode := flag.Bool("server", false, "Run as background server engine")
 	showVersion := flag.Bool("version", false, "Print version information")
@@ -73,6 +74,16 @@ func main() {
 		return
 	}
 
+	if *passwordStdin {
+		if *passwordFlag != "" {
+			log.Fatal("Choose only one password input")
+		}
+		password, err := readNewPassword(os.Stdin)
+		if err != nil {
+			log.Fatal(err)
+		}
+		*passwordFlag = password
+	}
 	if *passwordFlag == "" {
 		if handled, exitCode := runPreDBCommand(preDBArgs(flag.Args(), *daemonMode, *serverMode), *configPath, os.Stdout, os.Stderr); handled {
 			if exitCode != 0 {
@@ -375,14 +386,21 @@ func main() {
 		_ = db.SetSetting("tls", tlsSettings)
 	}
 	if *passwordFlag != "" {
-		serverSettings.AdminPassword = strings.TrimSpace(*passwordFlag)
+		if err := crypto.ValidatePasswordStrength(serverSettings.AdminUsername, *passwordFlag); err != nil {
+			log.Fatalf("Password rejected: %v", err)
+		}
+		hashed, err := crypto.HashPassword(*passwordFlag)
+		if err != nil {
+			log.Fatalf("Failed to hash admin password: %v", err)
+		}
+		serverSettings.AdminPassword = hashed
+		serverSettings.AdminPasswordWeak = false
 		settingsDirty = true
-		migrateAdminPassword(serverSettings)
 		if !*serverMode && !*daemonMode {
 			if err := db.SetSetting("server", serverSettings); err != nil {
 				log.Fatalf("[Main] Failed to update admin password: %v", err)
 			}
-			fmt.Printf("Admin password successfully updated to: %s\n", *passwordFlag)
+			fmt.Println("Admin password successfully updated.")
 			return
 		}
 	}
@@ -470,7 +488,7 @@ func main() {
 	if ensureAdminPath(serverSettings) {
 		log.Printf("[Main] ──────────────────────────────────────────────────────────")
 		log.Printf("[Main] Generated admin panel path for this install:")
-		log.Printf("[Main]     https://<domain>/%s/dash/login", serverSettings.AdminPath)
+		log.Printf("[Main]     https://<domain>:<panel-port>/%s/login", serverSettings.AdminPath)
 		log.Printf("[Main] Save it now — it is not printed again. Regenerate it in Settings.")
 		log.Printf("[Main] ──────────────────────────────────────────────────────────")
 		settingsDirty = true
@@ -554,7 +572,11 @@ func main() {
 	// back on at the next boot. A key with no database row keeps the file's
 	// value, which is the fresh-install seeding the file exists for.
 	if *configPath != "" {
-		applyRulesFromConfig(*configPath, m)
+		var freshDB *database.DB
+		if state != bootstrap.PathsComplete {
+			freshDB = db
+		}
+		applyRulesFromConfig(*configPath, m, freshDB)
 	}
 	loadPersistedRules(db, m)
 
@@ -889,7 +911,7 @@ func main() {
 	log.Printf(" JozmozDNS Dashboard : %s://%s/%s/dash/", dashboardScheme, net.JoinHostPort(dashboardHost, strconv.Itoa(serverSettings.WebPort)), serverSettings.AdminPath)
 	log.Printf(" Standard DNS       : %s (UDP/TCP)", net.JoinHostPort(listenHost, strconv.Itoa(dnsSettings.Port)))
 	log.Printf(" DNS-over-TLS (DoT) : %s (TCP/TLS)", net.JoinHostPort(listenHost, strconv.Itoa(dnsSettings.DoTPort)))
-	log.Printf(" DNS-over-HTTPS     : https://%s/dns-query", net.JoinHostPort(listenHost, strconv.Itoa(dnsSettings.DoHPort)))
+	log.Printf(" DNS-over-HTTPS     : %s", webServer.DoHURL())
 	if sniSettings.Enabled {
 		log.Printf(" SNI Proxy Relays   : Ports %d (HTTP) and %d (HTTPS)", sniSettings.HTTPPort, sniSettings.HTTPSPort)
 	} else {
@@ -1100,11 +1122,11 @@ func loadPersistedRules(db *database.DB, m *matcher.Matcher) {
 	for _, p := range policies {
 		switch p.Key {
 		case "custom_proxied":
-			customProxied = p.CustomDomains
+			customProxied = append(customProxied, p.CustomDomains...)
 		case "custom_blocked":
-			customBlocked = p.CustomDomains
+			customBlocked = append(customBlocked, p.CustomDomains...)
 		case "custom_direct":
-			customDirect = p.CustomDomains
+			customDirect = append(customDirect, p.CustomDomains...)
 		case "custom_records":
 			for _, entry := range p.CustomDomains {
 				if d, ip, ok := strings.Cut(entry, "="); ok {
@@ -1177,3 +1199,15 @@ func isPlaceholderPublicIP(ip string) bool {
 	return false
 }
 
+// Read one line without publishing the password in process arguments.
+func readNewPassword(input io.Reader) (string, error) {
+	line, err := bufio.NewReader(io.LimitReader(input, 1025)).ReadString('\n')
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	line = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+	if strings.TrimSpace(line) == "" || len(line) > 1024 || strings.ContainsAny(line, "\x00\r") {
+		return "", fmt.Errorf("invalid password input")
+	}
+	return line, nil
+}

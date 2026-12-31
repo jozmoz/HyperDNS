@@ -330,4 +330,3 @@ func TestConfigNilTargetsAreRejected(t *testing.T) {
 		t.Error("an empty path produced an access block")
 	}
 }
-

@@ -23,13 +23,24 @@ import (
 
 // SavePolicy stores or updates a policy preset
 func (db *DB) SavePolicy(p Policy) error {
-	data, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
+	return db.SavePolicies([]Policy{p})
+}
+
+// SavePolicies commits the submitted changes together. A failed write must
+// leave all stored preset switches and custom rules at the previous revision.
+func (db *DB) SavePolicies(updates []Policy) error {
 	return db.bolt.Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket(bucketPolicies)
-		return b.Put([]byte(p.Key), data)
+		for _, p := range updates {
+			data, err := json.Marshal(p)
+			if err != nil {
+				return err
+			}
+			if err := b.Put([]byte(p.Key), data); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
@@ -79,5 +90,3 @@ func (db *DB) DeletePolicy(key string) error {
 		return b.Delete([]byte(key))
 	})
 }
-
-

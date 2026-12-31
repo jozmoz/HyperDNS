@@ -218,4 +218,3 @@ func TestRepairSubscriptionPortDriftHealsTheClearedDomain(t *testing.T) {
 		t.Fatalf("repaired port = %d, want 48224 (the panel's new port)", got)
 	}
 }
-

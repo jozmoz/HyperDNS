@@ -75,4 +75,3 @@ func (s *ClientService) ListClientViews() ([]ClientView, error) {
 	}
 	return views, nil
 }
-
