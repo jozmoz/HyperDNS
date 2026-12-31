@@ -59,46 +59,51 @@ func (s *Store) InitSeeds() error {
 		_, _ = tx.CreateBucketIfNotExists(bucketDiscoveries)
 		_, _ = tx.CreateBucketIfNotExists(bucketAuditLogs)
 
-		// Seed games and ensure all default seed profiles exist
 		seeds := DefaultSeedProfiles()
 		for _, seed := range seeds {
-			existingData := bGames.Get([]byte(seed.ID))
-			if existingData == nil {
-				data, err := json.Marshal(seed)
-				if err == nil {
-					_ = bGames.Put([]byte(seed.ID), data)
+			key := []byte(seed.ID)
+			raw := bGames.Get(key)
+			if raw == nil {
+				if err := storeJSON(bGames, key, seed); err != nil {
+					return err
 				}
-				for _, dom := range seed.Domains {
-					domData, err := json.Marshal(dom)
-					if err == nil {
-						_ = bDomains.Put([]byte(normalizeDomain(dom.Hostname)), domData)
-					}
+				continue
+			}
+			var existing GameProfile
+			if err := json.Unmarshal(raw, &existing); err != nil {
+				return err
+			}
+			changed, err := refreshDefaults(&existing, seed, bDomains)
+			if err != nil {
+				return err
+			}
+			if existing.Domains == nil {
+				existing.Domains = make(map[string]DomainRecord)
+			}
+			for host, dom := range seed.Domains {
+				if _, ok := existing.Domains[host]; !ok {
+					existing.Domains[host] = dom
+					changed = true
 				}
-			} else {
-				// Merge new seed domains into existing profile so upgrades get all endpoints
-				var existing GameProfile
-				if err := json.Unmarshal(existingData, &existing); err == nil {
-					changed := false
-					if existing.Domains == nil {
-						existing.Domains = make(map[string]DomainRecord)
-					}
-					for host, dom := range seed.Domains {
-						if _, ok := existing.Domains[host]; !ok {
-							existing.Domains[host] = dom
-							changed = true
-						}
-						norm := normalizeDomain(host)
-						if bDomains.Get([]byte(norm)) == nil {
-							domData, err := json.Marshal(dom)
-							if err == nil {
-								_ = bDomains.Put([]byte(norm), domData)
-							}
-						}
-					}
-					if changed {
-						if data, err := json.Marshal(existing); err == nil {
-							_ = bGames.Put([]byte(existing.ID), data)
-						}
+			}
+			if changed {
+				if err := storeJSON(bGames, key, existing); err != nil {
+					return err
+				}
+			}
+		}
+		// Rebuild missing index entries after all removals. In particular
+		// steamserver.net was removed from Deadlock but is still owned by CS2.
+		for _, seed := range seeds {
+			var actual GameProfile
+			if err := json.Unmarshal(bGames.Get([]byte(seed.ID)), &actual); err != nil {
+				return err
+			}
+			for host, dom := range actual.Domains {
+				key := []byte(normalizeDomain(host))
+				if bDomains.Get(key) == nil {
+					if err := storeJSON(bDomains, key, dom); err != nil {
+						return err
 					}
 				}
 			}
@@ -118,7 +123,7 @@ func (s *Store) InitSeeds() error {
 			}
 		}
 
-		return nil
+		return retirePlaceholderNodes(bRoutes)
 	})
 }
 

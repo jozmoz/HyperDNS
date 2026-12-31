@@ -6,6 +6,14 @@ All routing rules are updated for **Zero Packet Loss**, **Direct Region Matchmak
 
 ---
 
+## Built-in domain audit
+
+The [2026-12-31 snapshot](domain-check.csv) covers 774 unique public names from presets, game profiles, route placeholders, diagnostics and service dependencies before cleanup. Wildcards are grouped with their suffix. Google and Cloudflare returned address records for 667 names. Another 78 had zone records and 13 returned no address data. These suffixes can still match working subdomains. Both resolvers returned NXDOMAIN for 15 names and SERVFAIL for one. The action column identifies the seven proxy entries removed, three disabled example relay destinations and six direct-only exceptions.
+
+DNS responses can vary by network and time. This check cannot establish ownership, TLS availability, latency or whether a game session works. Configure real relay addresses before measuring or selecting them. Upgrades reconcile shipped defaults while keeping manually changed records.
+
+Run `python3 tools/check_domains.py --out current.csv` with Python 3.10+ and `requests` to check the current inventory. The script queries only the repository's built-in names. The saved snapshot also records manual decisions and retired domains, so its row count can differ from a new run.
+
 ## 📑 Directory Index
 
 - [🎯 1. Tactical Shooters & Battle Royales](#-1-tactical-shooters--battle-royales)

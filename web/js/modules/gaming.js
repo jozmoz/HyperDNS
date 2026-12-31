@@ -132,8 +132,8 @@
         const best = healthy[0];
         bestNodeEl.innerText = `${best.name} (${best.latency_ms.toFixed(0)} ms)`;
         bestNodeEl.className = 'text-sm font-bold text-emerald-400 font-mono';
-      } else if (cachedRoutes.length > 0) {
-        bestNodeEl.innerText = 'Measuring routes...';
+      } else if (cachedRoutes.some(r => r.configured)) {
+        bestNodeEl.innerText = 'No healthy routes';
         bestNodeEl.className = 'text-xs text-amber-400 font-mono';
       } else {
         bestNodeEl.innerText = 'No route nodes';
@@ -500,7 +500,11 @@
       const res = await fetchHGI('/api/v2/routes');
       if (!res.ok) return;
       const data = await res.json();
-      cachedRoutes = data.routes || data.items || [];
+      cachedRoutes = (data.routes || data.items || []).map(r => ({
+        ...r, node_id: r.id, latency_ms: r.rtt_ms, packet_loss: r.packet_loss_pct,
+        configured: !!(r.active && r.endpoint),
+        healthy: !!(r.active && r.endpoint && r.status === 'Healthy')
+      }));
       renderRoutes();
     } catch (e) {
       console.warn('loadRoutes error', e);
@@ -523,6 +527,12 @@
     }
 
     tbody.innerHTML = cachedRoutes.map(r => {
+      if (!r.configured) {
+        const label = document.documentElement.lang === 'fa' ? 'پیکربندی نشده یا غیرفعال' : 'Not configured or disabled';
+        return `<tr class="border-b border-slate-800/60">
+          <td class="py-3 px-3 font-mono text-xs text-white">${escapeHTML(r.name || r.node_id)}</td>
+          <td colspan="6" class="py-3 px-3 text-xs text-slate-400">${label}</td></tr>`;
+      }
       const rtt = typeof r.latency_ms === 'number' ? `${r.latency_ms.toFixed(1)} ms` : '—';
       const loss = typeof r.packet_loss === 'number' ? `${r.packet_loss.toFixed(1)}%` : '0%';
       const jitter = typeof r.jitter_ms === 'number' ? `${r.jitter_ms.toFixed(1)} ms` : '—';
@@ -530,7 +540,7 @@
 
       const statusBadge = r.healthy 
         ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Healthy</span>'
-        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-amber-500/20 text-amber-400 border border-amber-500/30">Degraded</span>';
+        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-amber-500/20 text-amber-400 border border-amber-500/30">' + escapeHTML(r.status || 'Unknown') + '</span>';
 
       return `
         <tr class="hover:bg-slate-900/50 transition border-b border-slate-800/60">
@@ -701,6 +711,10 @@
     // Test Routes All
     document.getElementById('btn-hgi-test-routes')?.addEventListener('click', async () => {
       const btn = document.getElementById('btn-hgi-test-routes');
+      if (!cachedRoutes.some(r => r.configured)) {
+        showToast(document.documentElement.lang === 'fa' ? 'هیچ سرور مسیریابی فعالی تنظیم نشده است.' : 'No active route nodes configured.', 'info');
+        return;
+      }
       if (btn) btn.disabled = true;
       showToast('Initiating precision route tests across nodes…', 'info');
       try {

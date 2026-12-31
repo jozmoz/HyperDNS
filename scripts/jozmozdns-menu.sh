@@ -17,7 +17,6 @@ NC='\033[0m'
 
 INSTALL_DIR="${JOZMOZDNS_INSTALL_DIR:-/opt/JozmozDNS}"
 SYSTEMD_DIR="${JOZMOZDNS_SYSTEMD_DIR:-/etc/systemd/system}"
-RESOLVED_CONF="${JOZMOZDNS_RESOLVED_CONF:-/etc/systemd/resolved.conf}"
 RESOLVED_CONF_DIR="${JOZMOZDNS_RESOLVED_CONF_DIR:-/etc/systemd/resolved.conf.d}"
 RESOLV_CONF="${JOZMOZDNS_RESOLV_CONF:-/etc/resolv.conf}"
 LETSENCRYPT_DIR="${JOZMOZDNS_LETSENCRYPT_DIR:-/etc/letsencrypt}"
@@ -361,10 +360,7 @@ EOF
 
     # 2. Disable systemd-resolved stub listener with world-readable drop-in
     if is_port_53_busy "$target_ip"; then
-        if [ -f "$RESOLVED_CONF" ]; then
-            sed -i -E 's/^#?DNSStubListener=.*/DNSStubListener=no/' "$RESOLVED_CONF" 2>/dev/null || true
-            sed -i -E 's/^#?DNS=.*/DNS=1.1.1.1 8.8.8.8/' "$RESOLVED_CONF" 2>/dev/null || true
-        fi
+        # Keep host settings intact. Uninstall removes only our drop-in.
         mkdir -p "$RESOLVED_CONF_DIR"
         cat <<EOF > "${RESOLVED_CONF_DIR}/JozmozDNS.conf"
 [Resolve]
@@ -877,73 +873,17 @@ EOF
 }
 
 update_JozmozDNS() {
-    echo -e "\n${BOLD}${CYAN}=== Update JozmozDNS from GitHub ===${NC}"
-    echo -e "Checking for latest release or building from repository..."
-    
-    local cache_buster
-    cache_buster=$(date +%s)
-    local tmp_file
-    tmp_file=$(mktemp "$INSTALL_DIR/.new-binary.XXXXXXXX") || return 1
-    local updated=false
-    if curl -fsSL --max-time 180 -o "$tmp_file" "${REPO_RAW_URL}/jozmozdns-linux?t=${cache_buster}" ||
-       curl -fsSL --max-time 180 -o "$tmp_file" "${REPO_RAW_URL}/hyperdns-linux?t=${cache_buster}" ||
-       curl -fsSL --max-time 180 -o "$tmp_file" "https://github.com/jozmoz/HyperDNS/releases/latest/download/JozmozDNS-linux-amd64"; then
-        chmod 755 "$tmp_file"
-        updated=true
+    # The installed executable owns release verification, service health checks
+    # and rollback. Do not fetch a moving branch or replace a running script.
+    local rc=0
+    if [ ! -x "$BIN_PATH" ]; then
+        printf 'Daemon executable not found at %s\n' "$BIN_PATH" >&2
+        rc=1
     else
-        echo -e "${YELLOW}Pre-built binary not found. Compiling latest version from GitHub source...${NC}"
-        if ! command -v go >/dev/null 2>&1; then
-            echo -e "${CYAN}Installing Go toolchain...${NC}"
-            if command -v apt-get >/dev/null 2>&1; then
-                apt-get update -y -q && apt-get install -y -q golang git
-            elif command -v dnf >/dev/null 2>&1; then
-                dnf install -y -q golang git
-            elif command -v yum >/dev/null 2>&1; then
-                yum install -y -q golang git
-            fi
-        fi
-        local tmp_build="/tmp/jozmoz_build_$$"
-        rm -rf "$tmp_build"
-        if git clone --depth 1 https://github.com/jozmoz/HyperDNS.git "$tmp_build" 2>/dev/null; then
-            echo -e "${CYAN}Compiling binary with Go...${NC}"
-            if (cd "$tmp_build" && go build -trimpath -ldflags="-s -w" -o "$tmp_file" ./cmd/jozmozdns); then
-                chmod +x "$tmp_file"
-                updated=true
-            fi
-            rm -rf "$tmp_build"
-        fi
-    fi
-
-    if [ "$updated" = true ] && [ -s "$tmp_file" ] &&
-       [ "$(head -c 4 "$tmp_file")" = $'\x7fELF' ] && "$tmp_file" -version >/dev/null; then
-        # Atomic replacement leaves the running process on its existing inode
-        # until the new executable and menu are in place.
-        echo -e "${CYAN}Replacing binary at ${BIN_PATH}...${NC}"
-        chmod 755 "$tmp_file" && mv -fT "$tmp_file" "$INSTALL_DIR/jozmozdns" || return 1
-        BIN_PATH="$INSTALL_DIR/jozmozdns"
-        ln -sfnT "$BIN_PATH" "$INSTALL_DIR/JozmozDNS" || return 1
-
-        local menu_tmp
-        menu_tmp=$(mktemp /usr/local/bin/.jozmozdns.XXXXXXXX) || return 1
-        if curl -fsSL --max-time 60 -o "$menu_tmp" "$REPO_RAW_URL/scripts/jozmozdns-menu.sh" &&
-           test -s "$menu_tmp" && bash -n "$menu_tmp"; then
-            chmod 755 "$menu_tmp" && mv -fT "$menu_tmp" /usr/local/bin/jozmozdns
-        else
-            rm -f "$menu_tmp"
-            echo "Menu update failed. Keeping the installed menu." >&2
-        fi
-        ln -sf /usr/local/bin/jozmozdns /usr/local/bin/jdns 2>/dev/null || true
-        ln -sf /usr/local/bin/jozmozdns /usr/local/bin/jmdns 2>/dev/null || true
-        ln -sf /usr/local/bin/jozmozdns /usr/local/bin/JozmozDNS 2>/dev/null || true
-
-        echo -e "${CYAN}Restarting JozmozDNS service...${NC}"
-        systemctl restart "$SERVICE_NAME" || return 1
-        echo -e "\n${GREEN}${BOLD}✓ JozmozDNS restarted with the updated binary.${NC}"
-    else
-        echo -e "\n${RED}Failed to build or update binary from GitHub.${NC}"
-        rm -f "$tmp_file"
+        "$BIN_PATH" update-interactive || rc=$?
     fi
     read -rp "Press Enter to continue..."
+    return "$rc"
 }
 
 flush_cache() {
@@ -1565,5 +1505,10 @@ main_menu() {
     done
 }
 
-# Run menu
+# Non-interactive subcommands are identical for online and offline installs.
+case "${1:-}" in
+    check-update|update|version|-version|status|flush)
+        exec "$BIN_PATH" "$@"
+        ;;
+esac
 main_menu

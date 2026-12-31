@@ -686,6 +686,7 @@ func (ws *WebServer) buildAdminMux() *http.ServeMux {
 	mux.HandleFunc("/api/settings", ws.requireAuth(ws.handleSettings))
 	mux.HandleFunc("/api/settings/regenerate-api-key", ws.requireAuth(ws.handleRegenerateAPIKey))
 	mux.HandleFunc("/api/settings/regenerate-admin-path", ws.requireAuth(ws.handleRegenerateAdminPath))
+	mux.HandleFunc("/api/settings/updates", ws.requireAuth(ws.handleUpdates))
 	mux.HandleFunc("/api/settings/subscription", ws.requireAuth(ws.handleSubscriptionSettings))
 	mux.HandleFunc("/api/auth/2fa/status", ws.requireAuth(ws.handleAuth2FAStatus))
 	mux.HandleFunc("/api/auth/2fa/setup", ws.requireAuth(ws.handleAuth2FASetup))
@@ -1000,7 +1001,7 @@ func (ws *WebServer) Start() error {
 	// does not leave the panel up with no way to reach it over plain HTTP.
 	var redirLn net.Listener
 	if https && ws.tlsSettings.RedirectPort > 0 {
-		redirAddr := fmt.Sprintf("%s:%d", ws.settings.BindHost, ws.tlsSettings.RedirectPort)
+		redirAddr := net.JoinHostPort(ws.settings.BindHost, strconv.Itoa(ws.tlsSettings.RedirectPort))
 		if ws.settings.BindHost == "" {
 			redirAddr = fmt.Sprintf("0.0.0.0:%d", ws.tlsSettings.RedirectPort)
 		}
@@ -1103,7 +1104,7 @@ func (ws *WebServer) bindSubscriberListener(ctx context.Context, fatal bool) err
 		return nil
 	}
 
-	subAddr := fmt.Sprintf("%s:%d", ws.settings.BindHost, subPort)
+	subAddr := net.JoinHostPort(ws.settings.BindHost, strconv.Itoa(subPort))
 	if ws.settings.BindHost == "" {
 		subAddr = fmt.Sprintf("0.0.0.0:%d", subPort)
 	}

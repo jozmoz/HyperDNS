@@ -415,7 +415,7 @@ func DefaultSeedProfiles() []GameProfile {
 			Enabled:               true,
 			AutoCandidateMinScore: 70,
 			KeywordPatterns:       []string{"antigravity", "aistudio", "flow", "gemini", "makersuite"},
-			KnownRootDomains:      []string{"antigravity.google", "googleantigravity.com", "aistudio.google.com", "flow.google", "deepmind.google", "deepmind.com"},
+			KnownRootDomains:      []string{"antigravity.google", "aistudio.google.com", "flow.google", "deepmind.google", "deepmind.com"},
 		},
 		ConfidenceScore: 98,
 		UpdateHistory: []ProfileHistoryEntry{
@@ -432,7 +432,6 @@ func DefaultSeedProfiles() []GameProfile {
 
 	// Google AI Domains
 	addDomain(googleAIDomains, "antigravity.google", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
-	addDomain(googleAIDomains, "googleantigravity.com", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "antigravity.googleapis.com", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "antigravity-pa.googleapis.com", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "antigravity-unleash.goog", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
@@ -448,7 +447,6 @@ func DefaultSeedProfiles() []GameProfile {
 	addDomain(googleAIDomains, "accounts.google.com", CategoryAuth, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "identitytoolkit.googleapis.com", CategoryAuth, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "securetoken.googleapis.com", CategoryAuth, PolicyProxy, "google_ai", "Google DeepMind")
-	addDomain(googleAIDomains, "developerprofiles.google.com", CategoryAuth, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "flow.google", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "flowmusic.google", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
 	addDomain(googleAIDomains, "gemini.google.com", CategoryGameServices, PolicyProxy, "google_ai", "Google DeepMind")
@@ -540,60 +538,12 @@ func DefaultSeedProfiles() []GameProfile {
 	return []GameProfile{fc26, cs2, faceitProfile, wt, nintendoProfile, googleAI, deadlockProfile}
 }
 
-// DefaultSeedRouteNodes returns the default VPS nodes representing edge routes.
+// These are empty route slots. Do not send traffic to example hostnames
+// or represent unconfigured relay servers as available.
 func DefaultSeedRouteNodes() []RouteNode {
-	now := time.Now()
 	return []RouteNode{
-		{
-			ID:             "node_tr",
-			Name:           "Turkey (Istanbul)",
-			Region:         "tr",
-			Endpoint:       "tr.JozmozDNS.network",
-			Port:           443,
-			IsMaster:       false,
-			Active:         true,
-			RTTMs:          0.0,
-			PacketLossPct:  0.0,
-			JitterMs:       0.0,
-			StabilityScore: 95.0,
-			Status:         NodeHealthy,
-			LastCheck:      now,
-			SyncStatus:     SyncSynced,
-			Version:        "2.8.0",
-		},
-		{
-			ID:             "node_de",
-			Name:           "Germany (Frankfurt)",
-			Region:         "de",
-			Endpoint:       "de.JozmozDNS.network",
-			Port:           443,
-			IsMaster:       false,
-			Active:         true,
-			RTTMs:          0.0,
-			PacketLossPct:  0.0,
-			JitterMs:       0.0,
-			StabilityScore: 92.0,
-			Status:         NodeHealthy,
-			LastCheck:      now,
-			SyncStatus:     SyncSynced,
-			Version:        "2.8.0",
-		},
-		{
-			ID:             "node_fi",
-			Name:           "Finland (Helsinki)",
-			Region:         "fi",
-			Endpoint:       "fi.JozmozDNS.network",
-			Port:           443,
-			IsMaster:       false,
-			Active:         true,
-			RTTMs:          0.0,
-			PacketLossPct:  0.0,
-			JitterMs:       0.0,
-			StabilityScore: 88.0,
-			Status:         NodeHealthy,
-			LastCheck:      now,
-			SyncStatus:     SyncSynced,
-			Version:        "2.8.0",
-		},
+		{ID: "node_tr", Name: "Turkey (Istanbul)", Region: "tr", Port: 443, Status: NodeDown, SyncStatus: SyncOffline},
+		{ID: "node_de", Name: "Germany (Frankfurt)", Region: "de", Port: 443, Status: NodeDown, SyncStatus: SyncOffline},
+		{ID: "node_fi", Name: "Finland (Helsinki)", Region: "fi", Port: 443, Status: NodeDown, SyncStatus: SyncOffline},
 	}
 }

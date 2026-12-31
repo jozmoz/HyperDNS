@@ -72,16 +72,9 @@ func canonicalBindHost(host string) string {
 // EADDRNOTAVAIL (or silently never receives NAT-translated packets even when
 // ip_nonlocal_bind is enabled).
 //
-// Rules:
-//   - An explicit -bind/-host flag is honored when it is wildcard, loopback, or
-//     assigned to a local interface. If it names a non-local IP (such as a
-//     public NAT IP carried over from a legacy systemd unit), fall back to
-//     "0.0.0.0" and return a warning.
-//   - Without an explicit flag, keep currentBind if it is wildcard, loopback, or
-//     assigned locally. Never copy publicIP into bindHost automatically.
-//   - If a persisted currentBind is non-local (for example, an upgraded BoltDB
-//     saved by an earlier release on AWS EC2), self-heal it to "0.0.0.0" and
-//     report changed=true so the repaired bind address is persisted.
+// Only repair a stale bind that matches the advertised public IP. Other
+// unavailable interface restrictions return a warning and the restricted
+// host so the caller can abort before saving any changes.
 func resolveBindHost(explicitBind, currentBind, publicIP string, isLocal func(string) bool) (bindHost string, changed bool, warning string) {
 	explicit := canonicalBindHost(explicitBind)
 	current := canonicalBindHost(currentBind)
@@ -105,6 +98,9 @@ func resolveBindHost(explicitBind, currentBind, publicIP string, isLocal func(st
 		if canBind(explicit) {
 			return explicit, explicit != current, ""
 		}
+		if explicit != pub || net.ParseIP(explicit) == nil {
+			return explicit, explicit != currentBind, fmt.Sprintf("requested bind host %q is unavailable; retaining the explicit interface restriction", explicit)
+		}
 		warn := fmt.Sprintf("requested bind host %q is not assigned to any local network interface (cloud/AWS NAT detected); falling back to \"0.0.0.0\" while keeping advertised public IP %q", explicit, pub)
 		return "0.0.0.0", current != "0.0.0.0", warn
 	}
@@ -117,6 +113,9 @@ func resolveBindHost(explicitBind, currentBind, publicIP string, isLocal func(st
 		return current, current != currentBind, ""
 	}
 
+	if current != pub || net.ParseIP(current) == nil {
+		return current, current != currentBind, fmt.Sprintf("configured bind host %q is unavailable; retaining the interface restriction", current)
+	}
 	warn := fmt.Sprintf("persisted bind host %q is not assigned to any local network interface (cloud/AWS NAT detected); repairing bind host to \"0.0.0.0\" while keeping advertised public IP %q", current, pub)
 	return "0.0.0.0", true, warn
 }

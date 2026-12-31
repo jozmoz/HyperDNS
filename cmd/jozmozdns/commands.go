@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -11,7 +12,9 @@ import (
 	"jozmozdns/internal/bootstrap"
 	"jozmozdns/internal/control"
 	"jozmozdns/internal/tui"
+	"jozmozdns/internal/updater"
 	"jozmozdns/internal/version"
+	"jozmozdns/scripts"
 )
 
 var errExplicitBootstrapRequired = errors.New("storage is uninitialized; start with -daemon or -server to initialize it")
@@ -125,11 +128,32 @@ func dispatchPreDBCommand(args []string, cfgPath string, out, errOut io.Writer) 
 		fmt.Fprintln(out, "Subcommands:")
 		fmt.Fprintln(out, "  status      live service report (no database needed; works beside the daemon)")
 		fmt.Fprintln(out, "  flush       ask the running daemon to flush its DNS cache")
+		fmt.Fprintln(out, "  check-update  compare with the latest stable GitHub release")
+		fmt.Fprintln(out, "  update        verify and install the latest stable systemd release")
 		fmt.Fprintln(out, "  uninstall   interactive uninstaller")
 		return true, nil
 	case "version", "-version", "-v", "--version":
 		fmt.Fprintln(out, "JozmozDNS "+version.Short())
 		return true, nil
+	case "check-update", "update", "update-interactive":
+		if len(args) != 1 {
+			return true, errors.New("update does not accept a URL or path")
+		}
+		var scanner *bufio.Scanner
+		if args[0] == "update-interactive" {
+			scanner = bufio.NewScanner(os.Stdin)
+		}
+		return true, tui.RunUpdate(context.Background(), out, scanner, !strings.EqualFold(args[0], "check-update"))
+	case "print-menu":
+		_, err := out.Write(scripts.Menu)
+		return true, err
+	case "bootstrap-update":
+		return true, updater.Bootstrap()
+	case "update-worker":
+		if len(args) != 3 {
+			return true, errors.New("use the update command")
+		}
+		return true, updater.RunWorker(args[1], args[2])
 	case "status":
 		return true, preDBStatusCommand(cfgPath, out)
 	case "flush":

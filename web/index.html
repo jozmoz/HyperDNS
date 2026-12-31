@@ -2470,6 +2470,25 @@
       <!-- ============================================== -->
       <section id="tab-rules" class="tab-content space-y-6 hidden">
 
+        <div class="glass-panel p-5 sm:p-6 space-y-4 border border-cyan-500/30" id="update-card">
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-xl bg-cyan-500/20 text-cyan-400">
+              <i data-feather="download-cloud" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold text-white font-heading">Software updates</h3>
+              <p class="text-xs text-slate-400"><span>Installed version</span> <b id="update-current" dir="ltr" class="font-mono text-slate-200">…</b>
+                · <span>Latest stable</span> <b id="update-latest" dir="ltr" class="font-mono text-cyan-300">—</b></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" id="update-check" class="px-4 py-2 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold text-xs">Check for updates</button>
+            <button type="button" id="update-install" class="hidden px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">Install update</button>
+            <a id="update-notes" class="hidden text-xs text-cyan-300 hover:underline" target="_blank" rel="noopener noreferrer">Release notes</a>
+          </div>
+          <p id="update-message" role="status" aria-live="polite" class="text-xs text-slate-400">Checks stable GitHub releases. Installation briefly restarts the service.</p>
+        </div>
+
         <!-- v2.1 Phase 6: two-factor authentication. The secret is shown exactly
              once, at enrollment; after that the server never returns it and the
              page never asks for it. -->

@@ -69,6 +69,10 @@ func (rm *RouteManager) ProbeAllNodes() []RouteNode {
 	results := make([]RouteNode, len(nodes))
 
 	for i, n := range nodes {
+		if !n.Active || n.Endpoint == "" {
+			results[i] = n
+			continue
+		}
 		wg.Add(1)
 		go func(idx int, node RouteNode) {
 			defer wg.Done()
@@ -87,6 +91,9 @@ func (rm *RouteManager) ProbeAllNodes() []RouteNode {
 
 // ProbeNode measures network quality metrics (DNS, TCP, TLS, RTT, Loss, Jitter) for a single node.
 func (rm *RouteManager) ProbeNode(node RouteNode) RouteNode {
+	if !node.Active || node.Endpoint == "" {
+		return node
+	}
 	start := time.Now()
 	targetHost := node.Endpoint
 	port := node.Port
@@ -346,6 +353,9 @@ func (rm *RouteManager) SelectRoute(gameID, nodeID, actor string) error {
 		return err
 	}
 
+	if !node.Active || node.Endpoint == "" {
+		return fmt.Errorf("configure and activate this route before selecting it")
+	}
 	oldNode := p.RoutePolicy.PreferredNodeID
 	p.RoutePolicy.PreferredNodeID = node.ID
 	p.UpdatedAt = time.Now()

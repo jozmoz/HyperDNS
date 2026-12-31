@@ -765,6 +765,8 @@ function renderConfig(cfg) {
   // footer shows version + hash for bug reports (e.g. "v2.0.0-beta [3585f9bf]").
   if (cfg.version && cfg.version.display) {
     const versionOnly = cfg.version.display;
+    const installed = document.getElementById('update-current');
+    if (installed) installed.textContent = versionOnly;
     const versionWithHash = `${cfg.version.display} [${cfg.version.hash}]`;
 
     const headerBadge = document.getElementById('app-version-badge');
@@ -2574,6 +2576,7 @@ function initAPIEvents() {
 
   window.initSubscriptionSettings?.();
   initAdminPathControls();
+  initUpdateControls();
   initTelegramSettings();
   initBackupRestoreControls();
   // The 2FA/LDAP panel lives in its own ES module (js/modules/twofa.js);
@@ -2758,6 +2761,116 @@ function initBackupRestoreControls() {
 // =======================================================
 // v2.1 HIDDEN ADMIN PATH DISPLAY + REGENERATION
 // =======================================================
+
+function initUpdateControls() {
+  const el = id => document.getElementById('update-' + id);
+  const check = document.getElementById('update-check');
+  const install = document.getElementById('update-install');
+  const message = el('message'), notes = el('notes');
+  if (!check || !install || !message || check.dataset.ready) return;
+  check.dataset.ready = '1';
+  const tr = (en, fa) => document.documentElement.lang === 'fa' ? fa : en;
+  let target = '';
+  const busy = value => { check.disabled = value; install.disabled = value; };
+  const request = async (suffix = '', body) => {
+    const res = await fetch(api('/api/settings/updates' + suffix), {
+      method: body ? 'POST' : 'GET', cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) {
+      const err = new Error(await errorMessage(res, tr('Update request failed', 'درخواست به‌روزرسانی ناموفق بود')));
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  };
+  const watch = async id => {
+    const deadline = Date.now() + 8 * 60 * 1000;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      let state;
+      try { state = await request('?status=1'); }
+      catch (err) {
+        if (err.status === 401 || err.status === 403) {
+          window.location.reload();
+          return;
+        }
+        message.textContent = tr('Reconnecting to the service…', 'در حال اتصال دوباره به سرویس…');
+        continue;
+      }
+      if (state.id !== id) continue;
+      const phases = {
+        checking: tr('Checking the release…', 'در حال بررسی نسخه…'),
+        downloading: tr('Downloading and verifying SHA-256…', 'در حال دانلود و بررسی SHA-256…'),
+        restarting: tr('Restarting and checking service health…', 'در حال راه‌اندازی مجدد و بررسی سلامت سرویس…')
+      };
+      message.textContent = phases[state.phase] || state.message;
+      if (state.phase === 'failed') throw new Error(state.message);
+      if (state.phase === 'installed') {
+        window.location.reload();
+        return;
+      }
+    }
+    throw new Error(tr('Check service status in the terminal.', 'وضعیت سرویس را در ترمینال بررسی کنید.'));
+  };
+  check.onclick = async () => {
+    busy(true);
+    target = '';
+    install.classList.add('hidden');
+    notes.classList.add('hidden');
+    el('latest').textContent = '—';
+    message.textContent = tr('Checking GitHub…', 'در حال بررسی گیت‌هاب…');
+    try {
+      const r = await request();
+      el('current').textContent = r.current;
+      el('latest').textContent = r.latest;
+      notes.href = r.url;
+      notes.classList.remove('hidden');
+      if (r.available && r.installable) {
+        target = r.latest;
+        install.classList.remove('hidden');
+        message.textContent = tr('An update is available.', 'نسخهٔ جدید برای نصب آماده است.');
+      } else {
+        message.textContent = r.reason || tr('Already up to date.', 'نسخهٔ نصب‌شده به‌روز است.');
+      }
+    } catch (err) { message.textContent = err.message; }
+    finally { busy(false); }
+  };
+  install.onclick = async () => {
+    if (!target || install.disabled) return;
+    busy(true);
+    try {
+      if (!await confirmAction({
+        title: tr('Install ', 'نصب ') + target,
+        message: tr('The service will restart. You may need to sign in again.', 'سرویس راه‌اندازی مجدد می‌شود و ممکن است ورود دوباره لازم باشد.'),
+        confirmText: tr('Install update', 'نصب به‌روزرسانی')
+      })) return;
+      const password = await promptForValue({title: tr('Admin password', 'رمز عبور مدیر'), mask: true, label: tr('Current password', 'رمز فعلی')});
+      if (!password) return;
+      let code = '';
+      if (currentConfig?.auth?.totp_enabled) {
+        code = await promptForValue({title: tr('Two-factor code', 'کد ورود دومرحله‌ای'), placeholder: '000000'});
+        if (!code) return;
+      }
+      message.textContent = tr('Scheduling update…', 'در حال شروع به‌روزرسانی…');
+      const job = await request('', {target, current_password: password, code: code.trim()});
+      install.classList.add('hidden');
+      await watch(job.id);
+    } catch (err) { message.textContent = err.message; }
+    finally { busy(false); }
+  };
+
+  // A restart can expire the previous session. Show the result after login too.
+  if (authToken) request('?status=1').then(async state => {
+    if (!state.id || check.disabled || target) return;
+    message.textContent = state.message;
+    if (!['installed', 'failed'].includes(state.phase)) {
+      busy(true);
+      try { await watch(state.id); } finally { busy(false); }
+    }
+  }).catch(() => {});
+}
 
 function initAdminPathControls() {
   const display = document.getElementById('admin-path-display');

@@ -712,8 +712,7 @@ var (
 		"*.antigravity.google",
 		"antigravity.google.com",
 		"*.antigravity.google.com",
-		"googleantigravity.com",
-		"*.googleantigravity.com",
+
 		"antigravity.googleapis.com",
 		"*.antigravity.googleapis.com",
 		"antigravity-pa.googleapis.com",
@@ -732,8 +731,7 @@ var (
 		"daily-cloudaicompanion.sandbox.googleapis.com",
 		"staging-cloudaicompanion.sandbox.googleapis.com",
 		"autopush-cloudaicompanion.sandbox.googleapis.com",
-		"developerprofiles.google.com",
-		"*.developerprofiles.google.com",
+
 		"firebaselogging.googleapis.com",
 		"*.firebaselogging.googleapis.com",
 		"firebaseinstallations.googleapis.com",
@@ -953,20 +951,18 @@ var (
 		"pan.bitdefender.com",
 		"upgrade.bitdefender.com",
 		"update.bitdefender.com",
-		"upgr-mm.bitdefender.com",
+
 		"nimbus.bitdefender.net",
 		"*.nimbus.bitdefender.net",
 		"eu.nimbus.bitdefender.net",
 		"us.nimbus.bitdefender.net",
 		"mclb-gcp.nimbus.bitdefender.net",
-		"catch-nimbus.bitdefender.net",
+
 		"cloud.bitdefender.net",
 		"*.cloud.bitdefender.net",
-		"gpn.bitdefender.net",
-		"*.gpn.bitdefender.net",
+
 		"gravityzone.bitdefender.com",
 		"cloud.gravityzone.bitdefender.com",
-		"cloudgz.bitdefender.com",
 
 		// Container Registries & Cloud Native
 		"production.cloudflare.docker.com",
@@ -1495,8 +1491,7 @@ var (
 		// Nvidia GeForce Now & GeForce Experience
 		"nvidia.com",
 		"*.nvidia.com",
-		"nvidiagrid.net",
-		"*.nvidiagrid.net",
+
 		"geforcenow.com",
 		"*.geforcenow.com",
 		"gfn.am",

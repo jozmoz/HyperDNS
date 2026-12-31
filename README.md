@@ -1,7 +1,7 @@
 # ⚡ JozmozDNS — Standalone SmartDNS & Anti-Sanction Gaming Gateway
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Release-v2.8.1-00f0ff?style=for-the-badge&logo=rocket" alt="Version">
+  <img src="https://img.shields.io/badge/Release-v2.8.2-00f0ff?style=for-the-badge&logo=rocket" alt="Version">
   <img src="https://img.shields.io/badge/Status-Production--Ready-emerald?style=for-the-badge" alt="Status">
   <img src="https://img.shields.io/badge/Language-Go%201.26-00ADD8?style=for-the-badge&logo=go" alt="Go">
   <img src="https://img.shields.io/badge/Architecture-Single%20Binary%20(Zero%20CGO)-a855f7?style=for-the-badge" alt="Single Binary">
@@ -144,6 +144,25 @@ Create `data/` and `certs/` before the first `up`. Everything that has to surviv
 The container runs with `network_mode: host` on purpose. A NAT hop on every UDP datagram is latency added to the query that starts a game, and the daemon has to see the real client address — subscriber recognition, the per-source rate limit and the access list all key on it. Behind Docker's userland proxy every query would arrive from the bridge address, so one client's flood would rate-limit the whole subnet and every subscriber would look like the same subscriber.
 
 ---
+
+## Updating from the dashboard or terminal
+
+Open **Settings → Software updates** and choose **Check for updates**. To install a newer stable release, confirm the displayed version and enter the administrator password and any required two-factor code. Expect a brief service interruption and a possible sign-in prompt.
+
+Use `jmdns check-update` to check only, `sudo jmdns update` to install, or select option 10 in the online shell menu or 17 in the offline console. Automatic installation requires the standard Linux systemd service, root, `systemd-run` and HTTPS access to GitHub. Other platforms can check versions. For Docker, rebuild or replace the image.
+
+### One-time upgrade from an older console
+
+If the installed menu cannot update, back up the database, `master.key` and settings separately. On the Linux host running `JozmozDNS.service` under `/opt/JozmozDNS`, run the following once to install v2.8.2 and refresh the online menu.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jozmoz/HyperDNS/v2.8.2/scripts/update.sh -o hyperdns-update.sh &&
+sudo bash hyperdns-update.sh
+```
+
+Subsequent updates use the latest stable release. The updater checks the size, SHA-256 and version before switching binaries. It restarts the service, checks the running executable and control socket, and restores the prior executable if startup fails. This rollback covers the executable only. See `sudo journalctl -u jozmozdns-update.service -n 80` for diagnostics.
+
+See the [two-resolver DNS audit](docs/domain-check.csv) for individual domain results and routing decisions.
 
 ## 🌟 Key Features
 

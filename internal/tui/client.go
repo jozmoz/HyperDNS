@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"jozmozdns/internal/control"
+	"jozmozdns/internal/updater"
 	"jozmozdns/internal/version"
 )
 
@@ -149,7 +150,7 @@ func Run(ctx context.Context, in io.Reader, out, errOut io.Writer, client Contro
 		p.ClearScreen(out)
 		printBanner(out, p)
 		printMenu(ctx, out, p, client)
-		if _, err := fmt.Fprint(out, " Select an option [0-16]: "); err != nil {
+		if _, err := fmt.Fprint(out, " Select an option [0-17]: "); err != nil {
 			return err
 		}
 		if !scanner.Scan() {
@@ -228,7 +229,7 @@ func printMenu(ctx context.Context, out io.Writer, p palette, client ControlClie
 	fmt.Fprintln(out, p.Bold(" 🔒 Security & System"))
 	fmt.Fprintln(out, "  [12] 🔑 View / rotate API key    [13] 🔓 Clear login lockouts")
 	fmt.Fprintln(out, "  [14] 🛡️  Change admin credentials [15] 🚨 Emergency admin reset")
-	fmt.Fprintln(out, "  [16] 💣 Uninstall JozmozDNS")
+	fmt.Fprintln(out, "  [16] 💣 Uninstall JozmozDNS      [17] ↑ Check for updates")
 	fmt.Fprintln(out, p.Faint(strings.Repeat("─", 64)))
 	fmt.Fprintln(out, "  [0] 🚪 Exit console (daemon keeps running)")
 }
@@ -349,6 +350,15 @@ func runChoice(ctx context.Context, choice string, scanner *bufio.Scanner, out, 
 		return changeAdminFlow(ctx, scanner, out, client)
 	case "15":
 		return resetAdminFlow(ctx, scanner, out, client)
+	case "17":
+		// Update errors use fixed release URLs and contain no credentials.
+		// Show the actionable download or rollback result in the console.
+		err := RunUpdate(ctx, out, scanner, true)
+		if err != nil && !errors.Is(err, io.EOF) {
+			fmt.Fprintln(errOut, "Update:", Sanitize(err.Error()))
+			return nil
+		}
+		return err
 	case "16":
 		if system == nil {
 			return errors.New("system controller is unavailable")
@@ -507,4 +517,40 @@ func sanitizedError(err error) string {
 		return fmt.Sprintf("%s: not found on this server — it ships with the current installer; reinstall once with it and this action will work", pathErr.Path)
 	}
 	return "control request failed"
+}
+
+// RunUpdate is shared by the interactive console and the two CLI commands.
+// The CLI's explicit update command also works without a tty.
+func RunUpdate(ctx context.Context, out io.Writer, scanner *bufio.Scanner, apply bool) error {
+	r, err := updater.Check(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Current %s   Latest stable %s\n", r.Current, r.Latest)
+	if !r.Available {
+		fmt.Fprintln(out, "Already up to date.")
+		return nil
+	}
+	fmt.Fprintln(out, r.URL)
+	if !apply {
+		return nil
+	}
+	if !r.Installable {
+		return errors.New(r.Reason)
+	}
+	if scanner != nil {
+		answer, err := prompt(scanner, out, "Verify, install "+r.Latest+" and restart the service? [y/N] ")
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(strings.TrimSpace(answer), "y") {
+			return nil
+		}
+	}
+	fmt.Fprintln(out, "Verifying download and restarting the service. Please wait…")
+	if _, err := updater.Start(ctx, r.Latest, true); err != nil {
+		return err
+	}
+	fmt.Fprintln(out, "Installed "+r.Latest+". Service health check passed. Reopen the console to use the new version.")
+	return nil
 }

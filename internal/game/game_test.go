@@ -267,8 +267,25 @@ func TestRouteManager_ProbeAndFailover(t *testing.T) {
 		t.Fatalf("expected probes for 3 nodes, got %d", len(nodes))
 	}
 
+	for _, node := range nodes {
+		if node.Active || node.Status != NodeDown || node.Endpoint != "" {
+			t.Fatalf("unconfigured node was advertised: %+v", node)
+		}
+	}
+	if err := rm.SelectRoute("fc26", "node_de", "admin_test"); err == nil {
+		t.Fatal("unconfigured route selected")
+	}
+	de, err := store.GetRouteNode("node_de")
+	if err != nil {
+		t.Fatal(err)
+	}
+	de.Active = true
+	de.Endpoint = "edge.example.org"
+	if err := store.SaveRouteNode(*de); err != nil {
+		t.Fatal(err)
+	}
 	// Test manual route selection
-	err := rm.SelectRoute("fc26", "node_de", "admin_test")
+	err = rm.SelectRoute("fc26", "node_de", "admin_test")
 	if err != nil {
 		t.Fatalf("SelectRoute failed: %v", err)
 	}

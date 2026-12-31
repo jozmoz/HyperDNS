@@ -122,3 +122,12 @@ func TestLocalInterfaceIPs_ContainsLoopback(t *testing.T) {
 		t.Fatalf("TEST-NET-3 documentation IP 203.0.113.50 should not be assigned locally")
 	}
 }
+
+func TestUnavailableRestrictedBind(t *testing.T) {
+	for _, tc := range [][2]string{{"192.0.2.88", "0.0.0.0"}, {"", "192.0.2.88"}, {"missing.example", ""}} {
+		got, _, warn := resolveBindHost(tc[0], tc[1], "198.51.100.42", func(string) bool { return false })
+		if warn == "" || got == "0.0.0.0" || got == "" {
+			t.Fatalf("%v unexpectedly widened to %q (%s)", tc, got, warn)
+		}
+	}
+}

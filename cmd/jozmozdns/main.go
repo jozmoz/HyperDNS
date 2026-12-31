@@ -373,6 +373,9 @@ func main() {
 		isLocalFn = func(ip string) bool { return localIPs[ip] }
 	}
 	resolvedBind, bindChanged, bindWarn := resolveBindHost(effectiveBind, serverSettings.BindHost, serverSettings.PublicIP, isLocalFn)
+	if bindWarn != "" && resolvedBind != "0.0.0.0" {
+		log.Fatalf("[Main] %s", bindWarn)
+	}
 	if bindWarn != "" {
 		log.Printf("[Main] Warning: %s", bindWarn)
 	}

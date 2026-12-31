@@ -1,0 +1,775 @@
+domain,status,google,cloudflare,rules,action
+163.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+2checkout.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+aauth-lp1.ndas.srv.nintendo.net,ADDRESS,A,A,seeds,resolved
+ac-api.faceit.com,ADDRESS,A,A,seeds,resolved
+ac-client-ws.faceit.com,ADDRESS,A,A,seeds,resolved
+account-public-service-prod.ol.epicgames.com,ADDRESS,A,A,PresetEpic,resolved
+account.np.ac.playstation.net,ADDRESS,A,A,PresetPlayStation,resolved
+accounts.ea.com,ADDRESS,A,A,seeds,resolved
+accounts.faceit.com,ADDRESS,A,A,seeds,resolved
+accounts.google.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+accounts.nintendo.com,ADDRESS,A,A,seeds,resolved
+acme-v02.api.letsencrypt.org,ADDRESS,A,A,service,resolved
+activision.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+adcolony.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+adobe.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+adobe.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+adobelogin.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+ads.tiktok.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+adservice.google.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+adservice.sigmob.cn,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+ageofempires.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+ai.google.dev,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+aiplatform.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+aisandbox-pa.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+aistudio.google.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+albiononline.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+alkali-pa.clients6.google.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+alkalimakersuite-pa.clients6.google.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+alkalimakersuite-pa.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+amd.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+analytics.tiktok.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+analytics.yahoo.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+android.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+answers.ea.com,ADDRESS,A,A,PresetEA; seeds,resolved
+anthropic.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; PresetDev403 (*),resolved
+anticheat.riotgames.com,NODATA,NODATA,NODATA,PresetRiot,"suffix rule, no address on base name"
+antigravity-pa.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+antigravity-unleash.goog,ZONE,ZONE,ZONE,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,"suffix rule, no address on base name"
+antigravity.google,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+antigravity.google.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+antigravity.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+apexlegends.com,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+api.accounts.nintendo.com,ADDRESS,A,A,seeds,resolved
+api.cerebras.ai,ADDRESS,A,A,PresetInference,resolved
+api.cohere.com,ADDRESS,A,A,PresetInference,resolved
+api.ea.com,ADDRESS,A,A,diagnostics / service,resolved
+api.faceit.com,ADDRESS,A,A,seeds,resolved
+api.fireworks.ai,ADDRESS,A,A,PresetInference,resolved
+api.github.com,ADDRESS,A,A,diagnostics / service,resolved
+api.ipify.org,ADDRESS,A,A,diagnostics / service,resolved
+api.steampowered.com,ADDRESS,A,A,seeds,resolved
+api.telegram.org,ADDRESS,A,A,diagnostics / service,resolved
+api1.origin.com,ADDRESS,A,A,seeds,resolved
+api2.origin.com,ADDRESS,A,A,seeds,resolved
+api3.origin.com,ADDRESS,A,A,seeds,resolved
+api4.origin.com,ADDRESS,A,A,seeds,resolved
+app-measurement.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+app.launchdarkly.com,ADDRESS,A,A,PresetRiot,resolved
+apresolve.spotify.com,ADDRESS,A,A,diagnostics / service,resolved
+arcraiders.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+arcsystemworks.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+arenabreakout.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+arenabreakoutinfinite.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+arma3.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+arrowheadgamestudios.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+assassinscreed.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+assets.faceit-cdn.net,ADDRESS,A,A,seeds,resolved
+assets1.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+assets2.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+assettocorsa.net,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+atlassian.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+atlassian.net,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+atumn.hac.lp1.d4c.nintendo.net,ADDRESS,A,A,seeds,resolved
+atvi.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+audio-ak-spotify-com.akamaized.net,ADDRESS,A,A,PresetSpotify; PresetSpotify (*),resolved
+auth.demonware.net,NODATA,NODATA,NODATA,PresetCallOfDuty; PresetCallOfDuty (*),"suffix rule, no address on base name"
+auth.docker.io,ADDRESS,A,A,PresetDev403,resolved
+auth.np.ac.playstation.net,ADDRESS,A,A,PresetPlayStation,resolved
+auth.riotgames.com,ADDRESS,A,A,PresetRiot,resolved
+auth.split.io,ADDRESS,A,A,PresetEA; seeds,resolved
+autopush-cloudaicompanion.sandbox.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+avangate.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+avangate.net,ZONE,ZONE,ZONE,PresetDev403; PresetDev403 (*),"suffix rule, no address on base name"
+b-cdn.net,ADDRESS,A,A,realtime; realtime (*),resolved
+badguitarstudio.com,ZONE,ZONE,ZONE,PresetShootersExtra; PresetShootersExtra (*),"suffix rule, no address on base name"
+bandainamco.co.jp,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+bandainamcoent.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+bandainamcoent.eu,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+battle.net,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+battlefield.com,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+battlenet.com.cn,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+battlestategames.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+battleye.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*); seeds,resolved
+bdnc.net,ADDRESS,A,A,realtime; realtime (*),resolved
+bethesda.net,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+bethsoft.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+bhsr.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+bhvr.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+bing.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+bioware.com,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+bistudio.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+bitdefender.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+bitdefender.net,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+blaze.ea.com,ZONE,ZONE,ZONE,PresetEA; PresetEA (*); seeds,"suffix rule, no address on base name"
+blizzard.cn,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+blizzard.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+blood-strike.com,ZONE,ZONE,ZONE,PresetShootersExtra; PresetShootersExtra (*),"suffix rule, no address on base name"
+blzstatic.com,ZONE,ZONE,ZONE,PresetBlizzard; PresetBlizzard (*),"suffix rule, no address on base name"
+bnetcmsus-a.akamaihd.net,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+bohemia.net,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+boombeach.com,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+brawlhalla.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+brawlstars.com,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+brawlstarsgame.com,ZONE,ZONE,ZONE,PresetSupercell; PresetSupercell (*),"suffix rule, no address on base name"
+byspotify.com,ZONE,ZONE,ZONE,PresetSpotify; PresetSpotify (*),"suffix rule, no address on base name"
+callofduty.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+callofdutywarzone.com,ZONE,ZONE,ZONE,PresetCallOfDuty; PresetCallOfDuty (*),"suffix rule, no address on base name"
+canva.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+capcom-games.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+capcom.co.jp,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+capcom.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+catch-nimbus.bitdefender.net,NXDOMAIN,NXDOMAIN,NXDOMAIN,PresetDev403,removed from proxy presets
+cdn-frontend.faceit-cdn.net,ADDRESS,A,A,seeds,resolved
+cdn-frontend.faceit.com,ADDRESS,A,A,seeds,resolved
+cdn.bitdefender.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,realtime,"direct only, no proxy address"
+cdn.blizzard.com,ADDRESS,A,A,PresetDownloads; PresetDownloads (*),resolved
+cdn.cloudflare.steamstatic.com,ADDRESS,A,A,seeds,resolved
+cdn.gaijin.net,ZONE,ZONE,ZONE,seeds,"suffix rule, no address on base name"
+cdn.gog.com,ADDRESS,A,A,PresetDownloads; PresetDownloads (*),resolved
+cdn.steampowered.com,ADDRESS,A,A,seeds,resolved
+cdn.ubi.com,NODATA,NODATA,NODATA,PresetDownloads; PresetDownloads (*),"suffix rule, no address on base name"
+cdninstagram.com,ZONE,ZONE,ZONE,PresetSocial; PresetSocial (*),"suffix rule, no address on base name"
+cdnnow.ru,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+cdprojektred.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+central.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+char-wt.gaijinent.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,realtime; realtime (*),"direct only, no proxy address"
+char.gaijinent.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,realtime; realtime (*),"direct only, no proxy address"
+chat.faceit.com,ADDRESS,A,A,seeds,resolved
+chat.mistral.ai,ADDRESS,A,A,PresetAIAssistants,resolved
+chatgpt.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; PresetDev403 (*),resolved
+chaturbate.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+checkip.amazonaws.com,ADDRESS,A,A,diagnostics / service,resolved
+civitai.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+clashofclans.com,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+clashroyale.com,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+claude.ai,ADDRESS,A,A,PresetAIAssistants; PresetDev403; PresetDev403 (*),resolved
+claude.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+clientconfig.rpg.riotgames.com,ADDRESS,A,A,PresetRiot,resolved
+clients4.google.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+clients6.google.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+clientstream.launchdarkly.com,ADDRESS,A,A,PresetRiot,resolved
+cloud.bitdefender.net,NODATA,NODATA,NODATA,PresetDev403; PresetDev403 (*),"suffix rule, no address on base name"
+cloud.gravityzone.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+cloudaicompanion.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+cloudcode-pa.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+cloudflare-dns.com,ADDRESS,A,A,service,resolved
+cloudgz.bitdefender.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,PresetDev403,removed from proxy presets
+cloudimperiumgames.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+cloudresourcemanager.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+cm.steampowered.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,realtime,"direct only, no proxy address"
+cms.faceit-cdn.net,ADDRESS,A,A,seeds,resolved
+cncnet.org,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+codeium.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+codm.garena.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+colab.research.google.com,ADDRESS,A,A,PresetDev403,resolved
+conanexiles.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+connect.ea.com,NODATA,NODATA,NODATA,seeds,"suffix rule, no address on base name"
+conntest.nintendowifi.net,ADDRESS,A,A,realtime; realtime (*); seeds,resolved
+console.cloud.google.com,ADDRESS,A,A,PresetDev403,resolved
+content-aiplatform.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+content-generativelanguage.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+copilot.microsoft.com,ADDRESS,A,A,PresetAIAssistants,resolved
+corsair.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+counter-strike.net,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+crash.steampowered.com,ADDRESS,A,A,seeds,resolved
+crates.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+crimsondesert.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+crossout.net,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+crsed.net,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+crytek.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+ctest-dl-lp1.cdn.nintendo.net,ADDRESS,A,A,realtime; realtime (*),resolved
+ctest-ul-lp1.cdn.nintendo.net,ADDRESS,A,A,realtime; realtime (*),resolved
+ctest.cdn.nintendo.net,ADDRESS,A,A,realtime; realtime (*); seeds,resolved
+curseforge.com,ADDRESS,A,A,PresetMods,resolved
+cursor.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+cursor.sh,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+cursorapi.com,ZONE,ZONE,ZONE,PresetAIAssistants; PresetAIAssistants (*),"suffix rule, no address on base name"
+cyberpunk.net,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+cygames.co.jp,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+d1.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+d2.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+daily-cloudaicompanion.sandbox.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+daily-cloudcode-pa.sandbox.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+datadoghq.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+dauth-lp1.ndas.srv.nintendo.net,ADDRESS,A,A,seeds,resolved
+dayz.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+de.jozmozdns.network,NXDOMAIN,NXDOMAIN,NXDOMAIN,route,disabled placeholder
+deadbydaylight.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+deepmind.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+deepmind.google,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+deepseek.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+demonware.net,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+developer.android.com,ADDRESS,A,A,PresetDev403,resolved
+developerprofiles.google.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,PresetAIAssistants; PresetAIAssistants (*); seeds,removed from proxy presets
+df.qq.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+diablo.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+diablo4.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+dialogflow.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+dialogflow.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+digitalextremes.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+dis.gd,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discord-activities.com,ZONE,ZONE,ZONE,PresetDiscord; PresetDiscord (*),"suffix rule, no address on base name"
+discord-attachments-uploads-prd.storage.googleapis.com,ADDRESS,A,A,PresetDiscord,resolved
+discord.co,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discord.com,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discord.gg,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discord.gift,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discord.gifts,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discord.media,ADDRESS,A,A,realtime; realtime (*),resolved
+discord.new,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discordapp.com,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discordapp.io,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discordapp.net,ZONE,ZONE,ZONE,PresetDiscord; PresetDiscord (*),"suffix rule, no address on base name"
+discordcdn.com,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+discordstatus.com,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+dist.blizzard.com,ADDRESS,A,A,PresetDownloads,resolved
+distribution.faceit-cdn.net,ADDRESS,A,A,seeds,resolved
+dl-media.discordapp.net,NODATA,NODATA,NODATA,PresetDiscord,"suffix rule, no address on base name"
+dl.discordapp.net,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+dl.google.com,ADDRESS,A,A,realtime; realtime (*),resolved
+dl.playstation.net,ZONE,ZONE,ZONE,PresetDownloads; PresetDownloads (*),"suffix rule, no address on base name"
+dlassets-ssl.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+dlassets.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+dns.google,ADDRESS,A,A,service,resolved
+docker.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+docker.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+docs.faceit.com,ADDRESS,A,A,seeds,resolved
+dota2.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+doubleclick.net,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+download.bitdefender.com,ADDRESS,A,A,realtime,resolved
+download.epicgames.com,ADDRESS,A,A,PresetDownloads,resolved
+download2.epicgames.com,NODATA,NODATA,NODATA,PresetDownloads,"suffix rule, no address on base name"
+download3.epicgames.com,NODATA,NODATA,NODATA,PresetDownloads,"suffix rule, no address on base name"
+download4.epicgames.com,NODATA,NODATA,NODATA,PresetDownloads,"suffix rule, no address on base name"
+downloads.faceit-cdn.net,ADDRESS,A,A,seeds,resolved
+dunegames.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+dyn.riotcdn.net,ZONE,ZONE,ZONE,PresetDownloads; PresetDownloads (*),"suffix rule, no address on base name"
+e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com,ADDRESS,A,A,seeds,resolved
+ea.com,ADDRESS,A,A,PresetEA; PresetEA (*); PresetSportsFightingRacing; PresetSportsFightingRacing (*); seeds,resolved
+ea.com.cn,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+eaassets-a.akamaihd.net,ADDRESS,A,A,PresetEA; PresetEA (*); PresetSportsFightingRacing; PresetSportsFightingRacing (*); seeds,resolved
+eac-cdn.com,ZONE,ZONE,ZONE,PresetEpic; PresetEpic (*); seeds,"suffix rule, no address on base name"
+eacdn.com,ADDRESS,A,A,PresetEA; PresetEA (*); seeds,resolved
+easebar.com,ZONE,ZONE,ZONE,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),"suffix rule, no address on base name"
+easports.com,ADDRESS,A,A,PresetEA; PresetEA (*); PresetSportsFightingRacing; PresetSportsFightingRacing (*); seeds,resolved
+easyanticheat.net,ADDRESS,A,A,PresetEpic; PresetEpic (*); seeds,resolved
+ecs-lp1.hac.shop.nintendo.net,ADDRESS,A,A,seeds,resolved
+edge.faceit.com,ADDRESS,A,A,seeds,resolved
+efootball.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+elastic.co,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+elderscrollsonline.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+electronicarts.com,ADDRESS,A,A,PresetEA; PresetEA (*); seeds,resolved
+elevenlabs.io,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+embark.games,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+endfield.hypergryph.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+enlisted.net,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+entitlements.auth.riotgames.com,ADDRESS,A,A,PresetRiot,resolved
+epicgames-download1.akamaized.net,ADDRESS,A,A,PresetDownloads; PresetDownloads (*); PresetEpic; PresetEpic (*),resolved
+epicgames.com,ADDRESS,A,A,PresetEpic; PresetEpic (*),resolved
+epicgames.dev,ADDRESS,A,A,PresetEpic; PresetEpic (*); seeds,resolved
+epicgames.net,ZONE,ZONE,ZONE,PresetEpic; PresetEpic (*),"suffix rule, no address on base name"
+epicgames.statuspage.io,ADDRESS,A,A,PresetEpic,resolved
+escapefromtarkov.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+eslfaceitgroup.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+eu.actual.battle.net,ADDRESS,A,A,diagnostics / service,resolved
+eu.nimbus.bitdefender.net,ADDRESS,A,A,PresetDev403,resolved
+events.launchdarkly.com,ADDRESS,A,A,PresetRiot,resolved
+events.split.io,ADDRESS,A,A,PresetEA; seeds,resolved
+ext-twitch.tv,ZONE,ZONE,ZONE,PresetTwitch; PresetTwitch (*),"suffix rule, no address on base name"
+f9tmep.net,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+facebook.com,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+faceit-cdn.net,ZONE,ZONE,ZONE,PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+faceit.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+faceitstatus.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+faceitsupport.zendesk.com,ADDRESS,A,A,PresetSteam; seeds,resolved
+facepunch.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+fallguys.com,ADDRESS,A,A,PresetEpic; PresetEpic (*),resolved
+fallout.bethesda.net,ADDRESS,A,A,PresetCoopSurvival,resolved
+fastly-download.epicgames.com,ADDRESS,A,A,PresetDownloads,resolved
+fatsharkgames.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+fbcdn.net,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+fi.jozmozdns.network,NXDOMAIN,NXDOMAIN,NXDOMAIN,route,disabled placeholder
+figma.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+firebase.google.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+firebase.studio,ADDRESS,A,A,PresetAIAssistants,resolved
+firebaseinstallations.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+firebaselogging.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+firebaseremoteconfig.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+flow.google,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+flowmusic.google,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+focus-entmt.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+fortnite.com,ADDRESS,A,A,PresetEpic; PresetEpic (*),resolved
+forum.warthunder.com,ADDRESS,A,A,seeds,resolved
+forums.playdeadlock.com,ADDRESS,A,A,PresetSteam; seeds,resolved
+forzamotorsport.net,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+fragpunk.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+fromsoftware.jp,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+frostbite.com,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+funcom.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+fut.ea.com,NODATA,NODATA,NODATA,PresetEA; PresetEA (*); PresetSportsFightingRacing; PresetSportsFightingRacing (*); seeds,"suffix rule, no address on base name"
+gaijin.net,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+gaijin.ru,ZONE,ZONE,ZONE,PresetCoopSurvival; PresetCoopSurvival (*); seeds,"suffix rule, no address on base name"
+gaijin.systems,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+gaijinent.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+gameloop.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+gamepass.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+gameranger.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+gateway.discord.gg,ADDRESS,A,A,diagnostics / service,resolved
+gateway.ea.com,ADDRESS,A,A,PresetEA; PresetEA (*); seeds,resolved
+gcdn.co,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+gcloud.qq.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+gcloudcs.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+gcr.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+geforcenow.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+gemini.google.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+generativelanguage.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+get.acme.sh,ADDRESS,A,A,service,resolved
+gfn.am,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+ghcr.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+github.com,ADDRESS,A,A,diagnostics / service,resolved
+githubassets.com,ZONE,ZONE,ZONE,PresetDev403; PresetDev403 (*),"suffix rule, no address on base name"
+githubcopilot.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+gitlab.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+gmail.com,ADDRESS,A,A,PresetGoogle; PresetGoogle (*),resolved
+gog.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+golang.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+google-analytics.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+google.com,ADDRESS,A,A,PresetGoogle; PresetGoogle (*),resolved
+googleantigravity.com,RECHECK,DNS_2,DNS_2,PresetAIAssistants; PresetAIAssistants (*); seeds,removed from proxy presets
+googletagservices.com,ZONE,ZONE,ZONE,PresetAdBlock; PresetAdBlock (*),"suffix rule, no address on base name"
+googlevideo.com,ADDRESS,A,A,PresetGoogle; PresetGoogle (*),resolved
+gosredirector.ea.com,ADDRESS,A,A,PresetEA; PresetEA (*); seeds,resolved
+gpn.bitdefender.net,NXDOMAIN,NXDOMAIN,NXDOMAIN,PresetDev403; PresetDev403 (*),removed from proxy presets
+gradle.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+gravityzone.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+grayzonewarfare.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+grindinggear.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+grok.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+groq.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+groups.gameservices.ea.com,ADDRESS,A,A,seeds,resolved
+gryphline.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+guiltygear.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+gvt1.com,ZONE,ZONE,ZONE,realtime; realtime (*),"suffix rule, no address on base name"
+gvt2.com,ZONE,ZONE,ZONE,realtime; realtime (*),"suffix rule, no address on base name"
+half-life.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+halowaypoint.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+hashicorp.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+haydaygame.com,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+heads4-ak-spotify-com.akamaized.net,ADDRESS,A,A,PresetSpotify; PresetSpotify (*),resolved
+helldivers2.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+hellletloose.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+help.ea.com,ADDRESS,A,A,PresetEA; seeds,resolved
+help.steampowered.com,ADDRESS,A,A,seeds,resolved
+hf.co,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+hirezstudios.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+honkaiimpact3.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+honkaistarrail.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+hoyolab.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+hoyoverse.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+huggingface.co,ADDRESS,A,A,PresetAIAssistants; PresetDev403; PresetDev403 (*),resolved
+huntshowdown.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+hypergryph.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+iamcredentials.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+icanhazip.com,ADDRESS,A,A,diagnostics / service,resolved
+id.supercell.com,ADDRESS,A,A,PresetSupercell,resolved
+identitytoolkit.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+idx.dev,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+ifconfig.me,ADDRESS,A,A,diagnostics / service,resolved
+igamecj.com,ZONE,ZONE,ZONE,PresetPUBG; PresetPUBG (*),"suffix rule, no address on base name"
+infinityward.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+innersloth.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+instagram.com,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+intlgame.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+ironsrc.mobi,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+jetbrains.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+joinsquad.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+jtvnw.net,ZONE,ZONE,ZONE,PresetTwitch; PresetTwitch (*),"suffix rule, no address on base name"
+jules.google.com,ADDRESS,A,A,PresetAIAssistants,resolved
+k8s.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+kaggle.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+kick.com,ADDRESS,A,A,PresetKick; PresetKick (*),resolved
+kineticgames.co.uk,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+konami.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+konami.net,ZONE,ZONE,ZONE,PresetSportsFightingRacing; PresetSportsFightingRacing (*),"suffix rule, no address on base name"
+krafton.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+kurogame.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+kurogames.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+labs.google,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+launcher-public-service-prod06.ol.epicgames.com,ADDRESS,A,A,PresetEpic,resolved
+leagueoflegends.com,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+level3.blizzard.com,ADDRESS,A,A,PresetDownloads,resolved
+levelinfinite.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+lightspeed-studios.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+live-video.net,ADDRESS,A,A,PresetKick; PresetKick (*); PresetTwitch; PresetTwitch (*),resolved
+live.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+live.warthunder.com,ADDRESS,A,A,seeds,resolved
+login.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+login.ea.com,ADDRESS,A,A,seeds,resolved
+login.gaijin.net,ADDRESS,A,A,seeds,resolved
+login.steampowered.com,ADDRESS,A,A,seeds,resolved
+logitechg.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+lolesports.com,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+lostlight.game,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+madfingergames.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+makersuite.google.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+malwarebytes.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+marvelrivals.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+matcher-wt.gaijinent.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,realtime; realtime (*),"direct only, no proxy address"
+matcher.gaijinent.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,realtime; realtime (*),"direct only, no proxy address"
+maven.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+mclb-gcp.nimbus.bitdefender.net,ADDRESS,A,A,PresetDev403,resolved
+midasbuy.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+midjourney.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+mihoyo.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+minecraft.net,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+minecraftservices.com,ZONE,ZONE,ZONE,PresetXbox; PresetXbox (*),"suffix rule, no address on base name"
+mistral.ai,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+modrinth.com,ADDRESS,A,A,PresetMods,resolved
+modules-cdn.eac-prod.on.epicgames.com,ADDRESS,A,A,seeds,resolved
+mojang.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+mongodb.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+mongodb.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+monsterhunter.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+mortalkombat.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+multiversus.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+my.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+narakathegame.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+netease.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+netlify.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+newstate.pubg.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+newworld.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+newworldinteractive.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+nexusmods.com,ADDRESS,A,A,PresetMods,resolved
+nimbus.bitdefender.net,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+nintendo-europe.com,ADDRESS,A,A,PresetNintendo; PresetNintendo (*); seeds,resolved
+nintendo.co.jp,ADDRESS,A,A,PresetNintendo; PresetNintendo (*); seeds,resolved
+nintendo.co.kr,ADDRESS,A,A,PresetNintendo; PresetNintendo (*); seeds,resolved
+nintendo.co.uk,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.com,ADDRESS,A,A,PresetNintendo; PresetNintendo (*); seeds,resolved
+nintendo.com.au,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.de,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.es,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.eu,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.fr,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.it,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.jp,ZONE,ZONE,ZONE,PresetNintendo; PresetNintendo (*),"suffix rule, no address on base name"
+nintendo.net,ZONE,ZONE,ZONE,PresetNintendo; PresetNintendo (*); seeds,"suffix rule, no address on base name"
+nintendo.nl,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.pt,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.ru,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendo.tw,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendonyc.com,ADDRESS,A,A,PresetNintendo; PresetNintendo (*),resolved
+nintendoswitch.com,ADDRESS,A,A,PresetNintendo; PresetNintendo (*); seeds,resolved
+nintendowifi.net,ADDRESS,A,A,PresetNintendo; PresetNintendo (*); seeds,resolved
+notebooklm.google,ADDRESS,A,A,PresetAIAssistants,resolved
+notebooklm.google.com,ADDRESS,A,A,PresetAIAssistants,resolved
+notion.site,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+notion.so,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+npmjs.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+npmjs.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+nuget.org,ADDRESS,A,A,PresetPackages,resolved
+nvidia.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+nvidiagrid.net,NXDOMAIN,NXDOMAIN,NXDOMAIN,PresetPlatformsExtra; PresetPlatformsExtra (*),removed from proxy presets
+oaistatic.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; PresetDev403 (*),resolved
+oaiusercontent.com,ZONE,ZONE,ZONE,PresetAIAssistants; PresetDev403; PresetDev403 (*),"suffix rule, no address on base name"
+oauth2.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+objects.githubusercontent.com,ADDRESS,A,A,service,resolved
+offworldindustries.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+ojrq.net,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+ol.epicgames.com,ZONE,ZONE,ZONE,PresetEpic,"suffix rule, no address on base name"
+on.epicgames.com,ZONE,ZONE,ZONE,seeds,"suffix rule, no address on base name"
+oncehuman.game,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+onlyfans.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+onstove.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+open.faceit.com,ADDRESS,A,A,seeds,resolved
+openai.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; PresetDev403 (*),resolved
+openrouter.ai,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+oracle.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+origin-a.akamaihd.net,ADDRESS,A,A,PresetDownloads; PresetDownloads (*); PresetEA; PresetEA (*); seeds,resolved
+origin.com,ADDRESS,A,A,PresetEA; PresetEA (*); seeds,resolved
+overwatch2.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+packagist.org,ADDRESS,A,A,PresetPackages,resolved
+paladins.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+palworldgame.com,ZONE,ZONE,ZONE,PresetCoopSurvival; PresetCoopSurvival (*),"suffix rule, no address on base name"
+pan.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+patches.rockstargames.com,ADDRESS,A,A,PresetDownloads; PresetDownloads (*),resolved
+pathofexile.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+pathofexile2.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+paydaythegame.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+pearlabyss.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+perfectworld.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+perplexity.ai,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+pin-river.data.ea.com,ADDRESS,A,A,seeds,resolved
+pkg.dev,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+pkg.go.dev,ADDRESS,A,A,PresetDev403,resolved
+play.faceit.com,ADDRESS,A,A,seeds,resolved
+play2xko.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+playartifact.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+playback.live-video.net,ZONE,ZONE,ZONE,PresetKick; PresetKick (*),"suffix rule, no address on base name"
+playblackdesert.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+playdarktide.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+playdeadlock.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+playdeltaforce.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+playfabapi.com,ZONE,ZONE,ZONE,PresetXbox; PresetXbox (*),"suffix rule, no address on base name"
+playhearthstone.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+playlostark.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+playoverwatch.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+playruneterra.com,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+playstation.com,ADDRESS,A,A,PresetPlayStation; PresetPlayStation (*),resolved
+playstation.com.cn,ADDRESS,A,A,PresetPlayStation; PresetPlayStation (*),resolved
+playstation.net,ZONE,ZONE,ZONE,PresetPlayStation; PresetPlayStation (*),"suffix rule, no address on base name"
+playstationnetwork.com,ADDRESS,A,A,PresetPlayStation; PresetPlayStation (*),resolved
+playthroneandliberty.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+playvalorant.com,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+pocketpair.jp,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+poe.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+pornhub.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+proactivebackend-pa.googleapis.com,ADDRESS,A,A,PresetAIAssistants,resolved
+prod-live-front.playbattlegrounds.com,ADDRESS,A,A,diagnostics / service,resolved
+prod.ros.rockstargames.com,ADDRESS,A,A,PresetRockstar,resolved
+production.cloudflare.docker.com,ADDRESS,A,A,PresetDev403,resolved
+proximabeta.com,ZONE,ZONE,ZONE,PresetPUBG; PresetPUBG (*); PresetShootersExtra; PresetShootersExtra (*),"suffix rule, no address on base name"
+proxy.golang.org,ADDRESS,A,A,PresetDev403,resolved
+pscdn.co,ZONE,ZONE,ZONE,PresetSpotify; PresetSpotify (*),"suffix rule, no address on base name"
+psyonix.com,ADDRESS,A,A,PresetEpic; PresetEpic (*),resolved
+pub.dev,ADDRESS,A,A,PresetPackages,resolved
+pubg.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+pubgmobile.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+pubgmobile.in,ZONE,ZONE,ZONE,PresetPUBG; PresetPUBG (*),"suffix rule, no address on base name"
+pvp.net,ZONE,ZONE,ZONE,PresetRiot; PresetRiot (*),"suffix rule, no address on base name"
+pwrd.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+pypi.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+pythonhosted.org,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+quay.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+r6.ubi.com,ZONE,ZONE,ZONE,PresetShootersExtra; PresetShootersExtra (*),"suffix rule, no address on base name"
+radeon.com,ZONE,ZONE,ZONE,PresetPlatformsExtra; PresetPlatformsExtra (*),"suffix rule, no address on base name"
+rainbow6.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*); PresetUbisoft; PresetUbisoft (*),resolved
+ravensoftware.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+raw.githubusercontent.com,ADDRESS,A,A,diagnostics / service,resolved
+razer.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+rbx.com,ADDRESS,A,A,PresetRoblox; PresetRoblox (*),resolved
+rbxcdn.com,ZONE,ZONE,ZONE,PresetRoblox; PresetRoblox (*),"suffix rule, no address on base name"
+re-logic.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+reachthefinals.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+receive-lp1.er.srv.nintendo.net,ADDRESS,A,A,seeds,resolved
+recroom.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+redd.it,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+reddeadonline.com,ADDRESS,A,A,PresetRockstar; PresetRockstar (*),resolved
+reddit.com,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+redditstatic.com,ZONE,ZONE,ZONE,PresetSocial; PresetSocial (*),"suffix rule, no address on base name"
+redtube.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+registry-1.docker.io,ADDRESS,A,A,PresetDev403,resolved
+registry.npmjs.org,ADDRESS,A,A,PresetDev403,resolved
+relays.steamserver.net,NODATA,NODATA,NODATA,realtime; realtime (*); seeds,"suffix rule, no address on base name"
+release-assets.githubusercontent.com,ADDRESS,A,A,diagnostics / service,resolved
+replicate.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+respawn.com,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+rgpub.io,ZONE,ZONE,ZONE,PresetRiot; PresetRiot (*),"suffix rule, no address on base name"
+riot-geo.pas.si.riotgames.com,ADDRESS,A,A,PresetRiot,resolved
+riotcdn.net,ZONE,ZONE,ZONE,PresetRiot; PresetRiot (*),"suffix rule, no address on base name"
+riotgames.co.kr,ZONE,ZONE,ZONE,PresetRiot; PresetRiot (*),"suffix rule, no address on base name"
+riotgames.com,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+riotgames.com.tr,ZONE,ZONE,ZONE,PresetRiot; PresetRiot (*),"suffix rule, no address on base name"
+riotgames.jp,ZONE,ZONE,ZONE,PresetRiot; PresetRiot (*),"suffix rule, no address on base name"
+riotgames.zendesk.com,ADDRESS,A,A,PresetRiot,resolved
+river.data.ea.com,ADDRESS,A,A,PresetEA; PresetEA (*); PresetSportsFightingRacing; PresetSportsFightingRacing (*); seeds,resolved
+robertsspaceindustries.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+roblox.cn,ADDRESS,A,A,PresetRoblox; PresetRoblox (*),resolved
+roblox.com,ADDRESS,A,A,PresetRoblox; PresetRoblox (*),resolved
+robloxlabs.com,ZONE,ZONE,ZONE,PresetRoblox; PresetRoblox (*),"suffix rule, no address on base name"
+rocketleague.com,ADDRESS,A,A,PresetEpic; PresetEpic (*),resolved
+rockstargames.com,ADDRESS,A,A,PresetRockstar; PresetRockstar (*),resolved
+rockstargames.statuspage.io,ADDRESS,A,A,PresetRockstar,resolved
+rockstarnorth.com,ADDRESS,A,A,PresetRockstar; PresetRockstar (*),resolved
+roguecompany.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+router.discordapp.net,NODATA,NODATA,NODATA,PresetDiscord,"suffix rule, no address on base name"
+rsg.sc,ZONE,ZONE,ZONE,PresetRockstar; PresetRockstar (*),"suffix rule, no address on base name"
+rubygems.org,ADDRESS,A,A,PresetPackages,resolved
+rustafied.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+s.team,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+scdn.co,ZONE,ZONE,ZONE,PresetSpotify; PresetSpotify (*),"suffix rule, no address on base name"
+scopely.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+scssoft.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+sdk.split.io,ADDRESS,A,A,PresetEA; seeds,resolved
+seaofthieves.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+securetoken.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+sentry.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+service-aggregation-layer.juno.ea.com,ADDRESS,A,A,seeds,resolved
+serviceusage.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); PresetDev403; PresetDev403 (*); seeds,resolved
+setup.rbxcdn.com,ADDRESS,A,A,PresetDownloads; PresetDownloads (*); PresetRoblox,resolved
+sfx.ms,ZONE,ZONE,ZONE,PresetXbox; PresetXbox (*),"suffix rule, no address on base name"
+shared.fastly.steamstatic.com,ADDRESS,A,A,seeds,resolved
+sie.com,ADDRESS,A,A,PresetPlayStation; PresetPlayStation (*),resolved
+signin.ea.com,ADDRESS,A,A,seeds,resolved
+sims.com,ZONE,ZONE,ZONE,PresetEA; PresetEA (*),"suffix rule, no address on base name"
+slack.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+sledgehammergames.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+smilegate.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+sndcdn.com,ADDRESS,A,A,PresetSoundCloud; PresetSoundCloud (*),resolved
+socialclub.rockstargames.com,ADDRESS,A,A,PresetRockstar; PresetRockstar (*),resolved
+sockjs-us2.pusher.com,ADDRESS,A,A,PresetKick,resolved
+sonyentertainmentnetwork.com,ADDRESS,A,A,PresetPlayStation; PresetPlayStation (*),resolved
+sora.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+soulframe.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+soundcloud.com,ADDRESS,A,A,PresetSoundCloud; PresetSoundCloud (*),resolved
+source.android.com,ADDRESS,A,A,PresetDev403,resolved
+spoti.fi,ADDRESS,A,A,PresetSpotify; PresetSpotify (*),resolved
+spotify.com,ADDRESS,A,A,PresetSpotify; PresetSpotify (*),resolved
+spotifycdn.com,ZONE,ZONE,ZONE,PresetSpotify; PresetSpotify (*),"suffix rule, no address on base name"
+squadbusters.game,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+squadbustersgame.com,ZONE,ZONE,ZONE,PresetSupercell; PresetSupercell (*),"suffix rule, no address on base name"
+staging-cloudaicompanion.sandbox.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetDev403; seeds,resolved
+star-conflict.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+starbreeze.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+status.riotgames.com,ADDRESS,A,A,PresetRiot,resolved
+steam-chat.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+steamcdn-uswest.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamchina.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+steamcloud-asia.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-eu.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-london.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-saopaulo.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-singapore.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-sydney.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-tokyo.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-ugc.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-us-east1.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-us-west1.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcloud-us.storage.googleapis.com,ADDRESS,A,A,PresetSteam,resolved
+steamcommunity-a.akamaihd.net,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+steamcommunity.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+steamcontent.com,ZONE,ZONE,ZONE,PresetDownloads; PresetDownloads (*); PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+steamdeck.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+steamgames.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+steampowered.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+steamserver.net,ZONE,ZONE,ZONE,PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+steamstat.us,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+steamstatic.com,ZONE,ZONE,ZONE,PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+steamusercontent-a.akamaihd.net,ADDRESS,A,A,PresetDownloads; PresetDownloads (*); PresetSteam; PresetSteam (*); seeds,resolved
+steamusercontent.com,ZONE,ZONE,ZONE,PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+store.gaijin.net,ADDRESS,A,A,seeds,resolved
+store.steampowered.com,ADDRESS,A,A,seeds,resolved
+straightbackgames.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+streetfighter.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+strinova.com,ZONE,ZONE,ZONE,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),"suffix rule, no address on base name"
+studiowildcard.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+stumbleguys.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+sum.golang.org,ADDRESS,A,A,PresetDev403,resolved
+sun.hac.lp1.d4c.nintendo.net,ADDRESS,A,A,seeds,resolved
+supabase.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+supercell.com,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+supercell.net,ADDRESS,A,A,PresetSupercell; PresetSupercell (*),resolved
+supercellid.com,ZONE,ZONE,ZONE,PresetSupercell; PresetSupercell (*),"suffix rule, no address on base name"
+support.faceit.com,ADDRESS,A,A,seeds,resolved
+survivetheark.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+t.co,ADDRESS,A,A,PresetSocial,resolved
+t.me,ADDRESS,A,A,PresetSocial,resolved
+tarkov.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+team17.com,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+teamfighttactics.leagueoflegends.com,ADDRESS,A,A,PresetRiot,resolved
+teamfortress.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+telegram.org,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+telemetry.ea.com,NODATA,NODATA,NODATA,seeds,"suffix rule, no address on base name"
+tencentgames.com,ZONE,ZONE,ZONE,PresetPlatformsExtra; PresetPlatformsExtra (*),"suffix rule, no address on base name"
+tensorflow.org,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+terraform.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+terraria.org,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+thedivisiongame.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+thewitcher.com,ADDRESS,A,A,PresetPlatformsExtra; PresetPlatformsExtra (*),resolved
+thinkwithportals.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+tiberiumalliances.com,ADDRESS,A,A,PresetEA; PresetEA (*),resolved
+timi.qq.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+tnt-ea.com,ZONE,ZONE,ZONE,PresetEA; PresetEA (*); seeds,"suffix rule, no address on base name"
+together.ai,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+toweroffantasy-global.com,ZONE,ZONE,ZONE,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),"suffix rule, no address on base name"
+tpns.tencent.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+tr.jozmozdns.network,NXDOMAIN,NXDOMAIN,NXDOMAIN,route,disabled placeholder
+tracking.epicgames.com,ADDRESS,A,A,PresetEpic,resolved
+trackmania.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+trello.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+treyarch.com,ADDRESS,A,A,PresetCallOfDuty; PresetCallOfDuty (*),resolved
+truckersmp.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+ttvnw.net,ZONE,ZONE,ZONE,PresetTwitch; PresetTwitch (*),"suffix rule, no address on base name"
+twimg.com,ZONE,ZONE,ZONE,PresetSocial; PresetSocial (*),"suffix rule, no address on base name"
+twitch.tv,ADDRESS,A,A,PresetTwitch; PresetTwitch (*),resolved
+twitchcdn.net,ZONE,ZONE,ZONE,PresetTwitch; PresetTwitch (*),"suffix rule, no address on base name"
+twitchsvc.net,ZONE,ZONE,ZONE,PresetTwitch; PresetTwitch (*),"suffix rule, no address on base name"
+twitter.com,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+ubi.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+ubisoft.ca,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+ubisoft.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+ubisoftconnect.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+ubistatic-a.akamaihd.net,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+ubistatic3-a.akamaihd.net,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+uflgame.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+umamusume.jp,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+underlords.com,ADDRESS,A,A,PresetSteam; PresetSteam (*),resolved
+unityads.unity3d.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+uno.demonware.net,ZONE,ZONE,ZONE,PresetCallOfDuty; PresetCallOfDuty (*),"suffix rule, no address on base name"
+unrealengine.com,ADDRESS,A,A,PresetEpic; PresetEpic (*),resolved
+update.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+updates.discord.com,ADDRESS,A,A,PresetDiscord; PresetDiscord (*),resolved
+upgr-mm.bitdefender.com,NXDOMAIN,NXDOMAIN,NXDOMAIN,PresetDev403,removed from proxy presets
+upgrade.bitdefender.com,ADDRESS,A,A,PresetDev403,resolved
+uplay.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+us.nimbus.bitdefender.net,ADDRESS,A,A,PresetDev403,resolved
+valorantesports.com,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+valve.net,ZONE,ZONE,ZONE,PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+valve.org,ZONE,ZONE,ZONE,PresetSteam; PresetSteam (*); seeds,"suffix rule, no address on base name"
+valvesoftware.com,ADDRESS,A,A,PresetSteam; PresetSteam (*); seeds,resolved
+vercel.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+visualstudio.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+vivox.com,ADDRESS,A,A,realtime; realtime (*),resolved
+voidinteractive.net,ADDRESS,A,A,PresetShootersExtra; PresetShootersExtra (*),resolved
+vrchat.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+vrchat.net,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+vsassets.io,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+vscode.dev,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+vungle.com,ADDRESS,A,A,PresetAdBlock; PresetAdBlock (*),resolved
+warframe.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+wargaming.net,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+warthunder.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*); seeds,resolved
+wbgames.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+wetest.qq.com,ADDRESS,A,A,PresetPUBG; PresetPUBG (*),resolved
+whatsapp.com,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+wiki.warthunder.com,ADDRESS,A,A,seeds,resolved
+wildrift.leagueoflegends.com,ADDRESS,A,A,PresetRiot,resolved
+windsurf.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+workflowexecutions.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+workflows.googleapis.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*); seeds,resolved
+worldoftanks.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+worldoftanks.eu,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+worldoftrucks.com,ADDRESS,A,A,PresetSportsFightingRacing; PresetSportsFightingRacing (*),resolved
+worldofwarcraft.com,ADDRESS,A,A,PresetBlizzard; PresetBlizzard (*),resolved
+worldofwarships.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+wr.pvp.net,ADDRESS,A,A,PresetRiot; PresetRiot (*),resolved
+ws-us2.pusher.com,ADDRESS,A,A,PresetKick,resolved
+wutheringwaves.kurogames.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+www.faceit.com,ADDRESS,A,A,seeds,resolved
+x.ai,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+x.com,ADDRESS,A,A,PresetSocial; PresetSocial (*),resolved
+xbox.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+xboxab.com,ZONE,ZONE,ZONE,PresetXbox; PresetXbox (*),"suffix rule, no address on base name"
+xboxgamestudios.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+xboxlive.com,ADDRESS,A,A,PresetXbox; PresetXbox (*),resolved
+xboxservices.com,ZONE,ZONE,ZONE,PresetXbox; PresetXbox (*),"suffix rule, no address on base name"
+xdefiant.com,ADDRESS,A,A,PresetUbisoft; PresetUbisoft (*),resolved
+xhamster.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+xnxx.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+xvcf1.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+xvcf2.xboxlive.com,ADDRESS,A,A,PresetDownloads,resolved
+xvideos.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+yarnpkg.com,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved
+you.com,ADDRESS,A,A,PresetAIAssistants; PresetAIAssistants (*),resolved
+youporn.com,ADDRESS,A,A,PresetFamilySafe; PresetFamilySafe (*),resolved
+youtu.be,ADDRESS,A,A,PresetGoogle; PresetGoogle (*),resolved
+youtube-nocookie.com,ADDRESS,A,A,PresetGoogle; PresetGoogle (*),resolved
+youtube.com,ADDRESS,A,A,PresetGoogle; PresetGoogle (*),resolved
+ytimg.com,ZONE,ZONE,ZONE,PresetGoogle; PresetGoogle (*),"suffix rule, no address on base name"
+yuanshen.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+yupmaster.gaijinent.com,ADDRESS,A,A,PresetCoopSurvival; seeds,resolved
+zenimax.com,ADDRESS,A,A,PresetCoopSurvival; PresetCoopSurvival (*),resolved
+zenlesszonezero.com,ADDRESS,A,A,PresetAnimeGachaMMO; PresetAnimeGachaMMO (*),resolved
+zoom.us,ADDRESS,A,A,PresetDev403; PresetDev403 (*),resolved

@@ -451,7 +451,6 @@ func TestGoogleAIAntigravityFlowResolveToProxy(t *testing.T) {
 
 		// Google Antigravity & Agentic Developer Tools
 		"antigravity.google",
-		"googleantigravity.com",
 		"antigravity.googleapis.com",
 		"antigravity-pa.googleapis.com",
 		"antigravity-unleash.goog",
@@ -463,7 +462,6 @@ func TestGoogleAIAntigravityFlowResolveToProxy(t *testing.T) {
 		"content-generativelanguage.googleapis.com",
 		"alkali-pa.clients6.google.com",
 		"oauth2.googleapis.com",
-		"developerprofiles.google.com",
 
 		// Google Flow, Creative AI & Labs
 		"flow.google",
@@ -544,9 +542,7 @@ func TestBitdefenderSecurityAndGravityZone(t *testing.T) {
 		"eu.nimbus.bitdefender.net",
 		"mclb-gcp.nimbus.bitdefender.net",
 		"cloud.bitdefender.net",
-		"gpn.bitdefender.net",
 		"gravityzone.bitdefender.com",
-		"cloudgz.bitdefender.com",
 	} {
 		mustMatch(t, m, d, ActionProxy)
 		mustMatchClient(t, m, d, []string{"enable_dev403"}, ActionProxy)
@@ -1203,5 +1199,18 @@ func TestV280CatalogCoverage(t *testing.T) {
 		if action != ActionDirect {
 			t.Errorf("Match(%q) = %v (%s), want DIRECT", d, action, rule)
 		}
+	}
+}
+
+func TestRetiredProxyTargetsDoNotSynthesizeAddresses(t *testing.T) {
+	m := NewMatcher()
+	for _, host := range []string{
+		"googleantigravity.com", "developerprofiles.google.com", "nvidiagrid.net",
+		"upgr-mm.bitdefender.com", "catch-nimbus.bitdefender.net", "gpn.bitdefender.net", "cloudgz.bitdefender.com",
+		"matcher.gaijinent.com", "char.gaijinent.com", "matcher-wt.gaijinent.com", "char-wt.gaijinent.com",
+		"cm.steampowered.com", "cdn.bitdefender.com",
+	} {
+		mustMatch(t, m, host, ActionDirect)
+		mustMatchClient(t, m, host, []string{"enable_dev403", "enable_google", "enable_steam", "enable_ai"}, ActionDirect)
 	}
 }

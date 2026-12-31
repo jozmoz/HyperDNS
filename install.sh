@@ -21,7 +21,6 @@ NC='\033[0m'
 INSTALL_DIR="${JOZMOZDNS_INSTALL_DIR:-/opt/JozmozDNS}"
 SYSTEMD_DIR="${JOZMOZDNS_SYSTEMD_DIR:-/etc/systemd/system}"
 BIN_DIR="${JOZMOZDNS_BIN_DIR:-/usr/local/bin}"
-RESOLVED_CONF="${JOZMOZDNS_RESOLVED_CONF:-/etc/systemd/resolved.conf}"
 RESOLVED_CONF_DIR="${JOZMOZDNS_RESOLVED_CONF_DIR:-/etc/systemd/resolved.conf.d}"
 RESOLV_CONF="${JOZMOZDNS_RESOLV_CONF:-/etc/resolv.conf}"
 LETSENCRYPT_DIR="${JOZMOZDNS_LETSENCRYPT_DIR:-/etc/letsencrypt}"
@@ -114,9 +113,8 @@ resolve_bind_ip() {
             echo "$override"
             return 0
         fi
-        echo -e "  ${YELLOW}[!] Requested JOZMOZDNS_BIND_IP=${override} is not assigned locally; falling back to 0.0.0.0${NC}" >&2
-        echo "0.0.0.0"
-        return 0
+        echo "Requested JOZMOZDNS_BIND_IP=${override} is not assigned locally" >&2
+        return 1
     fi
     if [ -z "$pub_ip" ] || [ "$pub_ip" = "0.0.0.0" ] || [ "$pub_ip" = "127.0.0.1" ]; then
         echo "0.0.0.0"
@@ -308,10 +306,7 @@ EOF
 
     # 2. Disable systemd-resolved stub listener with world-readable drop-in (safe under umask 077)
     if is_port_53_busy "$target_ip"; then
-        if [ -f "$RESOLVED_CONF" ]; then
-            sed -i -E 's/^#?DNSStubListener=.*/DNSStubListener=no/' "$RESOLVED_CONF" 2>/dev/null || true
-            sed -i -E 's/^#?DNS=.*/DNS=1.1.1.1 8.8.8.8/' "$RESOLVED_CONF" 2>/dev/null || true
-        fi
+        # Keep host settings intact. Uninstall removes only our drop-in.
         mkdir -p "$RESOLVED_CONF_DIR"
         cat <<EOF > "${RESOLVED_CONF_DIR}/JozmozDNS.conf"
 [Resolve]
@@ -803,7 +798,16 @@ fi
 echo -e "\n  ${GREEN}✓ Confirmed DNS Server Public IP:${NC} ${CYAN}${BOLD}${PUBLIC_IP}${NC}"
 
 # Resolve a valid local bind address (automatically handles AWS EC2 / cloud NAT)
-BIND_IP=$(resolve_bind_ip "$PUBLIC_IP")
+# Retain a previously selected private interface on reinstall.
+unit_file="$SYSTEMD_DIR/JozmozDNS.service"
+if [ -z "${JOZMOZDNS_BIND_IP:-}" ] && [ -f "$unit_file" ]; then
+    old_bind=$(awk '/^ExecStart=/{for (i=1;i<NF;i++) if ($i=="-bind") print $(i+1)}' "$unit_file")
+    old_public=$(awk '/^ExecStart=/{for (i=1;i<NF;i++) if ($i=="-public-ip") print $(i+1)}' "$unit_file")
+    if [ -n "$old_bind" ] && [ "$old_bind" != "$old_public" ]; then
+        JOZMOZDNS_BIND_IP="$old_bind"
+    fi
+fi
+BIND_IP=$(resolve_bind_ip "$PUBLIC_IP") || exit 1
 LOCAL_PRIVATE_IP=""
 if command -v ip >/dev/null 2>&1; then
     LOCAL_PRIVATE_IP=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -Ev '^127\.' | head -n1 || true)
